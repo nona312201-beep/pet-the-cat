@@ -6,8 +6,35 @@
 
 - `main` 保存負責人已驗收的版本。
 - 每張任務卡使用 `task/T編號` 分支，例如 `task/T0.2`。相依的未驗收任務接在前一張任務卡分支上，待負責人依序驗收再合併。
-- `web/index.html` 由建置腳本產生，發布由負責人處理。
+- 發布由負責人處理。
 
-## 建置與測試
+## 建置
 
-v2.0 原始腳本保留歷史執行環境。跨平台建置指令與自動化測試會隨 T0.2、T0.3 補上。
+在專案根目錄使用 Python 3.10 以上執行。
+
+```powershell
+python -m pip install -r requirements.txt
+python tools/build.py
+```
+
+建置完成後，用瀏覽器開啟 `web/index.html` 即可離線遊玩。這個指令使用已提交的 WebP 和 `cfg.json`。驗收預覽可另存一份。
+
+```powershell
+python tools/build.py --output build/preview/index.html
+```
+
+## 重新處理圖片與量測
+
+在 PowerShell 設定 `PET_ASSETS_DIR` 指向含各動物子目錄的原圖資料夾。macOS 和 Linux 可用 `export PET_ASSETS_DIR=/path/to/assets`。
+
+```powershell
+$env:PET_ASSETS_DIR = 'H:\我的雲端硬碟\自製遊戲\摸摸大貓\assets'
+python tools/build.py --prep --animals orange --output build/preview/index.html
+python tools/build.py --measure --prep --animals tiger,leopard --output build/preview/index.html
+```
+
+`--prep` 會更新 `build/webp/` 的處理後素材。`--measure` 會先備份 `web/src2/cfg.json`，再更新所選動物的參數，手動微調的量測欄位可能被覆寫。若要讓新切點套用到 WebP，請同時使用 `--prep`。橘貓原圖是頭部量測校正基準。預覽圖位於 `build/review/`。
+
+## 測試
+
+自動化測試與截圖報告會隨 T0.3 補上。

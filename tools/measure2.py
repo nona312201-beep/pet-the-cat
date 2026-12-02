@@ -1,6 +1,6 @@
-import numpy as np, json, sys
+import numpy as np
 from PIL import Image, ImageFilter
-R='/mnt/user-data/uploads/摸摸大貓/assets/'
+from config import ASSETS_DIR
 OTH=['head_front_tilt','head_side_squint','head_side_angry','head_bite_back']
 Q=4
 def alpha(path,size=None):
@@ -28,17 +28,13 @@ def fit(Hfull,T,up,krange,shape,init=None):
                 if best is None or iou>best[0]: best=(iou,k,ox,oy)
     return best
 def measure(a):
-    S=alpha(R+a+'/body_side.png',(512,256)); N=alpha(R+a+'/body_neck.png',(512,256))
+    S=alpha(ASSETS_DIR/a/'body_side.png',(512,256)); N=alpha(ASSETS_DIR/a/'body_neck.png',(512,256))
     ho=S&~dil(N,5); ho[:,300:]=False
-    iou,k,ox,oy=fit(alpha(R+a+'/head_side.png',(384,384)),ho,.65,np.arange(.22,.6,.01),S.shape)
-    side_full=place(scaled(alpha(R+a+'/head_side.png',(384,384)),k),ox,oy,S.shape)
+    iou,k,ox,oy=fit(alpha(ASSETS_DIR/a/'head_side.png',(384,384)),ho,.65,np.arange(.22,.6,.01),S.shape)
+    side_full=place(scaled(alpha(ASSETS_DIR/a/'head_side.png',(384,384)),k),ox,oy,S.shape)
     res={'head_side':dict(k=float(k),cx=(ox+384*k/2)*Q,cy=(oy+384*k/2)*Q,iou=float(iou))}
     for h in OTH:
-        i2,k2,ox2,oy2=fit(alpha(R+a+f'/{h}.png',(384,384)),side_full,1.0,np.arange(k*.75,k*1.35,.01),S.shape)
+        i2,k2,ox2,oy2=fit(alpha(ASSETS_DIR/a/f'{h}.png',(384,384)),side_full,1.0,np.arange(k*.75,k*1.35,.01),S.shape)
         res[h]=dict(k=float(k2),cx=(ox2+384*k2/2)*Q,cy=(oy2+384*k2/2)*Q,iou=float(i2))
     ys,xs=np.nonzero(ho); res['_headbox']=[int(xs.min())*Q,int(ys.min())*Q,int(xs.max())*Q,int(ys.max())*Q]
     return res
-if __name__=='__main__':
-    out={a:measure(a) for a in sys.argv[1:]}
-    for a,r in out.items(): print(a,{n:(round(v['k'],3),round(v['cx']),round(v['cy']),round(v['iou'],2)) for n,v in r.items() if not n.startswith('_')})
-    json.dump(out,open('/home/claude/v3/auto2.json','w'),indent=1)

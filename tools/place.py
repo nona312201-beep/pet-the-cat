@@ -1,32 +1,71 @@
-import json, numpy as np
-from PIL import Image, ImageDraw, ImageFont
-R='/mnt/user-data/uploads/摸摸大貓/assets/'
-A=json.load(open('auto2.json')); M=json.load(open('/home/claude/v2/heads.json'))
-HN=['head_side','head_front_tilt','head_side_squint','head_side_angry','head_bite_back']
-def man(n):
-    p=M[n]; return dict(k=p['k'],cx=p['mx']+(768-p['ax'])*p['k'],cy=p['my']+(768-p['ay'])*p['k'])
-o=A['orange']; ks=o['head_side']['k']
-corr={n:dict(r=man(n)['k']/o[n]['k'],dx=(man(n)['cx']-o[n]['cx'])/ks,dy=(man(n)['cy']-o[n]['cy'])/ks) for n in HN}
-P={}
-for a,r in A.items():
-    k0=r['head_side']['k']; P[a]={}
-    for n in HN:
-        c=corr[n]; P[a][n]=dict(k=round(r[n]['k']*c['r'],4),ax=768,ay=768,mx=round(r[n]['cx']+c['dx']*k0,1),my=round(r[n]['cy']+c['dy']*k0,1))
-    P[a]['_headbox']=r['_headbox']
-json.dump(P,open('placements.json','w'),indent=1)
-F=ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',22)
-def comp(a,n):
-    b=Image.open(f'{R}{a}/body_neck.png').convert('RGBA')
-    p=P[a][n];k=p['k'];h=Image.open(f'{R}{a}/{n}.png').convert('RGBA').resize((round(1536*k),round(1536*k)),Image.LANCZOS)
-    c=Image.new('RGBA',(2048,1024),(150,165,185,255)); c.alpha_composite(b)
-    c.alpha_composite(h,(round(p['mx']-p['ax']*k),round(p['my']-p['ay']*k))) if True else None
-    return c
-rows=list(P.keys())
-for part,names in (('a',rows[:5]),('b',rows[5:])):
-    S=Image.new('RGB',(90+5*300,len(names)*250),'white'); d=ImageDraw.Draw(S)
-    for i,a in enumerate(names):
-        d.text((4,i*250+110),a,fill='black',font=F)
-        for j,n in enumerate(HN):
-            c=comp(a,n).crop((0,0,1000,830)).resize((300,249)).convert('RGB'); S.paste(c,(90+j*300,i*250))
-    S.save(f'review/place_{part}.jpg',quality=85)
-print('ok')
+import json
+
+from PIL import Image, ImageDraw
+
+from config import ASSETS_DIR, HEADS, MANUAL_HEADS, REVIEW
+
+
+def place_heads(measured, animals):
+    manual = json.loads(MANUAL_HEADS.read_text(encoding="utf-8"))
+    orange = measured["orange"]
+    orange_scale = orange["head_side"]["k"]
+    corrections = {}
+    for name in HEADS:
+        p = manual[name]
+        cx = p["mx"] + (768 - p["ax"]) * p["k"]
+        cy = p["my"] + (768 - p["ay"]) * p["k"]
+        reference = orange[name]
+        corrections[name] = (
+            p["k"] / reference["k"],
+            (cx - reference["cx"]) / orange_scale,
+            (cy - reference["cy"]) / orange_scale,
+        )
+
+    placements = {}
+    for animal in animals:
+        reference = measured[animal]
+        scale = reference["head_side"]["k"]
+        heads = {}
+        for name in HEADS:
+            ratio, dx, dy = corrections[name]
+            head = reference[name]
+            heads[name] = dict(
+                k=round(head["k"] * ratio, 4), ax=768, ay=768,
+                mx=round(head["cx"] + dx * scale, 1),
+                my=round(head["cy"] + dy * scale, 1),
+            )
+        heads["_headbox"] = reference["_headbox"]
+        placements[animal] = heads
+    return placements
+
+
+def composite(animal, name, placement):
+    body = Image.open(ASSETS_DIR / animal / "body_neck.png").convert("RGBA")
+    scale = placement["k"]
+    size = round(1536 * scale)
+    head = Image.open(ASSETS_DIR / animal / f"{name}.png").convert("RGBA")
+    head = head.resize((size, size), Image.Resampling.LANCZOS)
+    image = Image.new("RGBA", (2048, 1024), (150, 165, 185, 255))
+    image.alpha_composite(body)
+    image.alpha_composite(head, (
+        round(placement["mx"] - placement["ax"] * scale),
+        round(placement["my"] - placement["ay"] * scale),
+    ))
+    return image
+
+
+def save_previews(placements):
+    REVIEW.mkdir(parents=True, exist_ok=True)
+    rows = list(placements)
+    for part, names in (("a", rows[:5]), ("b", rows[5:])):
+        if not names:
+            continue
+        image = Image.new("RGB", (90 + len(HEADS) * 300, len(names) * 250), "white")
+        draw = ImageDraw.Draw(image)
+        for i, animal in enumerate(names):
+            draw.text((4, i * 250 + 110), animal, fill="black")
+            for j, name in enumerate(HEADS):
+                cell = composite(animal, name, placements[animal][name])
+                cell = cell.crop((0, 0, 1000, 830)).resize((300, 249)).convert("RGB")
+                image.paste(cell, (90 + j * 300, i * 250))
+        image.save(REVIEW / f"place_{part}.jpg", quality=85)
