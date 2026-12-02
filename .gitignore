@@ -1,0 +1,17 @@
+/assets/
+/備份/
+/Claude outputs/
+/web/src/
+/web/src2/*.py
+/web/index.html
+/out/
+/build/review/
+/tests/report/
+**/__pycache__/
+.pytest_cache/
+.venv/
+*.png
+!/tests/baseline/**/*.png
+*.pyc
+*.tmp
+*.bak-*
