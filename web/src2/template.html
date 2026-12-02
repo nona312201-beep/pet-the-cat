@@ -450,7 +450,15 @@ function updateUI(force){const now=performance.now();const [mm,c,p]=message();
 /* ---------- loop ---------- */
 function resize(){const rc=stage.getBoundingClientRect();W=Math.max(200,rc.width);H=Math.max(150,rc.height);dpr=Math.min(2,window.devicePixelRatio||1);
  for(const c of [cv,catC,headC,mixC,belC]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}}
-window.__view=()=>({ox,oy,s});const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+if(new URLSearchParams(location.search).get('test')==='1'){
+ window.__test={
+  view:()=>({ox,oy,s}),
+  flip:v=>{st.flipped=v;st.happy=v?90:10;st.irr=0},
+  state:()=>({happy:st.happy,irr:st.irr,zone:st.zone,bites:st.bites,F:st.F,head:HS.cur}),
+  outline:()=>catC.toDataURL()
+ };
+}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,Math.max(.001,(now-last)/1000));last=now;
  if(ready){try{update(dt);draw();updateUI(false)}catch(e){console.error(e)}}

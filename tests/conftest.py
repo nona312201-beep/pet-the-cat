@@ -1,0 +1,182 @@
+import html
+import json
+import subprocess
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Error, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+NAMES = {
+    "orange": "橘貓", "tabby": "虎斑", "black": "黑貓", "tux": "賓士", "calico": "三花",
+    "puma": "美洲獅", "tiger": "老虎", "serval": "藪貓", "leopard": "花豹",
+}
+STAGES = {
+    "idle": "靜止", "pet": "摸背", "look": "轉頭",
+    "angry": "生氣", "bite": "咬", "belly": "翻肚",
+}
+EXTRAS = {
+    "desktop-small": "桌面最小體型", "desktop-large": "桌面最大體型",
+    "mobile-small": "手機最小體型", "mobile-large": "手機最大體型",
+}
+REPORT_KEY = pytest.StashKey()
+
+
+class Report:
+    def __init__(self, directory):
+        self.directory = directory
+        self.images = defaultdict(dict)
+        self.metrics = defaultdict(dict)
+        self.errors = []
+        self.results = {}
+        self.browser = ""
+
+    def capture(self, page, animal, stage):
+        target = f"{animal}/{stage}.png"
+        page.locator("#stage").screenshot(path=self.directory / target)
+        self.images[animal][stage] = target
+
+    def write(self):
+        self.directory.mkdir(parents=True, exist_ok=True)
+        summary = {
+            "browser": self.browser,
+            "tests": self.results,
+            "animals": self.metrics,
+            "screenshots": self.images,
+            "console_error_count": sum(error["kind"] == "console" for error in self.errors),
+            "page_error_count": sum(error["kind"] == "pageerror" for error in self.errors),
+            "errors": self.errors,
+        }
+        (self.directory / "summary.json").write_text(
+            json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8",
+        )
+
+        def table(title, columns):
+            rows = []
+            for animal, name in NAMES.items():
+                time_ms = self.metrics[animal].get("switch_ms")
+                timing = f"<br>{time_ms} 毫秒" if time_ms is not None and columns == STAGES else ""
+                cells = [f"<th scope='row'>{name}{timing}</th>"]
+                for stage, label in columns.items():
+                    path = self.images[animal].get(stage)
+                    image = (
+                        f'<a href="{path}"><img src="{path}" alt="{name}・{label}" loading="lazy"></a>'
+                        if path else "未擷取"
+                    )
+                    cells.append(f"<td>{image}</td>")
+                rows.append("<tr>" + "".join(cells) + "</tr>")
+            labels = "".join(f"<th scope='col'>{label}</th>" for label in columns.values())
+            return (
+                f"<h2>{title}</h2><div class='scroll'><table>"
+                f"<thead><tr><th scope='col'>動物</th>{labels}</tr></thead>"
+                f"<tbody>{''.join(rows)}</tbody></table></div>"
+            )
+
+        passed = sum(item["status"] == "passed" for item in self.results.values())
+        (self.directory / "index.html").write_text(
+            "<!doctype html><html lang='zh-Hant'><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+            "<title>摸摸看｜回歸測試</title>"
+            "<style>body{font:16px system-ui,sans-serif;margin:24px;color:#2a1e17;background:#fffaf3}"
+            "a{color:#245441}.scroll{overflow-x:auto}table{border-collapse:collapse;min-width:100%}"
+            "th,td{padding:8px;border-bottom:1px solid #cdbba5;text-align:left}th{white-space:nowrap}"
+            "img{width:clamp(130px,14vw,340px);height:auto;display:block}</style>"
+            "<h1>摸摸看｜回歸測試</h1>"
+            f"<p>{passed} / {len(self.results)} 項通過，主控台錯誤 {summary['console_error_count']} 筆，"
+            f"頁面錯誤 {summary['page_error_count']} 筆。{html.escape(self.browser)}</p>"
+            "<p><a href='summary.json'>測試結果與量測明細</a></p>"
+            + table("九隻動物的撫摸反應", STAGES)
+            + table("體型上下限", EXTRAS),
+            encoding="utf-8",
+        )
+
+
+def pytest_configure(config):
+    config.stash[REPORT_KEY] = Report(ROOT / "tests" / "report")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    result = yield
+    report = item.config.stash[REPORT_KEY]
+    if result.when == "call" or result.failed or result.skipped:
+        prior = report.results.get(result.nodeid)
+        if prior is None or prior["status"] != "failed":
+            report.results[result.nodeid] = {
+                "status": result.outcome,
+                "detail": result.longreprtext if result.failed or result.skipped else "",
+            }
+    return result
+
+
+def pytest_sessionfinish(session, exitstatus):
+    session.config.stash[REPORT_KEY].write()
+
+
+@pytest.fixture(scope="session")
+def report(pytestconfig):
+    return pytestconfig.stash[REPORT_KEY]
+
+
+@pytest.fixture(scope="session")
+def offline_url(tmp_path_factory):
+    output = tmp_path_factory.mktemp("pet-offline") / "web" / "index.html"
+    subprocess.run([sys.executable, str(ROOT / "tools" / "build.py"), "--output", str(output)], check=True)
+    return output.as_uri()
+
+
+@pytest.fixture(scope="session")
+def config():
+    return json.loads((ROOT / "web" / "src2" / "cfg.json").read_bytes())
+
+
+@pytest.fixture(scope="session")
+def browser(report):
+    with sync_playwright() as playwright:
+        chromium = playwright.chromium
+        failures = []
+        for channel in (None, "chrome", "msedge"):
+            try:
+                browser = chromium.launch(channel=channel)
+            except Error as error:
+                failures.append(str(error).splitlines()[0])
+                continue
+            report.browser = f"{channel or 'Chromium'} {browser.version}"
+            try:
+                yield browser
+            finally:
+                browser.close()
+            return
+        pytest.fail("找不到可啟動的 Chromium。請執行 python -m playwright install chromium。\n"
+                    + "\n".join(failures))
+
+
+@pytest.fixture
+def new_page(browser, report, request):
+    contexts = []
+    errors = []
+
+    def page_for(*, mobile=False):
+        options = {"viewport": {"width": 1060, "height": 860}, "color_scheme": "light"}
+        if mobile:
+            options.update(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        context = browser.new_context(**options)
+        contexts.append(context)
+        page = context.new_page()
+        page.set_default_timeout(7_000)
+
+        def log_error(kind, message):
+            errors.append({"test": request.node.nodeid, "kind": kind, "message": message})
+
+        page.on("pageerror", lambda error: log_error("pageerror", str(error)))
+        page.on("console", lambda message: log_error("console", message.text) if message.type == "error" else None)
+        return page
+
+    yield page_for
+
+    for context in contexts:
+        context.close()
+    report.errors.extend(errors)
+    assert not errors, errors

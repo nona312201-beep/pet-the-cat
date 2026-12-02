@@ -37,4 +37,11 @@ python tools/build.py --measure --prep --animals tiger,leopard --output build/pr
 
 ## 測試
 
-自動化測試與截圖報告會隨 T0.3 補上。
+安裝依賴後，執行 Playwright 回歸測試。
+
+```powershell
+python -m playwright install chromium
+python -m pytest tests/ -q
+```
+
+測試會在暫存目錄建置離線版，可使用 Playwright 的 Chromium，也可使用本機 Chrome 或 Edge。截圖總覽位於 `tests/report/index.html`，測試結果與量測明細位於 `tests/report/summary.json`。
