@@ -16,7 +16,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
-header{padding:20px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;max-width:1240px;margin:0 auto}
+header{padding:20px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;max-width:1240px;margin:0 auto}
+.title{flex:1 1 32rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.controls{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
 h1{margin:0;font-size:clamp(28px,4vw,40px);font-weight:900;line-height:1.05}
 header p{margin:0;color:var(--mute);font-size:15px}
 main{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px}
@@ -25,15 +27,18 @@ main{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bubble{position:absolute;left:14px;top:12px;max-width:min(72%,480px);background:rgba(255,250,243,.93);color:#2a1e17;border-radius:14px;padding:7px 14px;font-size:15px;font-weight:500;pointer-events:none;transition:background .2s,color .2s}
 .bubble.bad{background:var(--bad);color:#fff}.bubble.good{background:#fff3e6;color:#9a4510}
-.sound{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,250,243,.93);color:#2a1e17;cursor:pointer;display:grid;place-items:center}
+.sound{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
 .sound:focus-visible{outline:3px solid var(--teal)}
-.sound svg{width:22px;height:22px}.theme{right:64px}.shapeBtn{right:116px}.shapeBtn[aria-expanded=true]{background:var(--acc);color:#fff}
-.shape{position:absolute;right:12px;top:64px;z-index:3;width:min(300px,calc(100% - 24px));background:rgba(255,250,243,.97);color:#2a1e17;border-radius:16px;padding:12px 14px 14px;cursor:auto;box-shadow:0 10px 30px -12px rgba(40,20,5,.5);font-size:15px}
+.sound svg{width:22px;height:22px}
+.shapeBtn{display:flex;gap:6px;width:auto;padding:0 12px;font:inherit;font-size:14px;font-weight:700}
+.shapeBtn[aria-expanded=true]{border-color:var(--acc);background:var(--acc);color:#2a1e17}
+.shape{width:min(100%,360px);margin:0 0 12px auto;padding:12px 14px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:15px}
 .shape[hidden]{display:none}
 .srow{display:grid;grid-template-columns:2.6em minmax(0,1fr) 4.4em;align-items:center;gap:8px;min-height:40px}
-.srow label{font-weight:700}.srow output{text-align:right;font-variant-numeric:tabular-nums;color:#7a4a20;font-weight:700;white-space:nowrap}
+.srow label{font-weight:700}.srow output{text-align:right;font-variant-numeric:tabular-nums;color:light-dark(#7a4a20,#ffc08c);font-weight:700;white-space:nowrap}
+.srow.hand-opacity{grid-template-columns:max-content minmax(0,1fr) 3.5em;margin-top:10px;padding-top:6px;border-top:1px solid var(--line)}
 .srow input{width:100%;accent-color:var(--acc);height:28px}
-.sbtns{display:flex;gap:8px;margin-top:6px}.sbtns button{flex:1;min-height:40px;border-radius:10px;border:1.5px solid #e6d6c3;background:#fff;color:#2a1e17;font:inherit;font-size:14px;cursor:pointer}
+.sbtns{display:flex;gap:8px;margin-top:6px}.sbtns button{flex:1;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .sbtns button:hover{border-color:var(--acc)}.sbtns button:focus-visible,.srow input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}.theme[aria-pressed=false] .moon,.theme[aria-pressed=true] .sun{display:none}.sound[aria-pressed=false] .on{display:none}.sound[aria-pressed=true] .off{display:none}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#7a4a20;background:#efdcc2}
 .panel{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;margin-top:18px}
@@ -64,21 +69,26 @@ main{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px}
 </style>
 </head>
 <body>
-<header><h1>摸摸看</h1><p>順著毛慢慢摸，看牠瞇眼、歪頭、翻肚——但別摸過頭。</p></header>
+<header>
+  <div class="title"><h1>摸摸看</h1><p>順著毛慢慢摸，看牠瞇眼、歪頭、翻肚——但別摸過頭。</p></div>
+  <div class="controls" role="group" aria-label="遊戲控制">
+    <button class="sound shapeBtn" id="shp" aria-expanded="false" aria-controls="shapeP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>調整</button>
+    <button class="sound theme" id="thm" aria-label="切換白天或夜晚" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    <button class="sound" id="snd" aria-label="聲音" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+  </div>
+</header>
 <main>
-<div class="stage" id="stage" tabindex="0" role="application" aria-label="撫摸區：按住拖曳撫摸，或按住空白鍵摸背、C 鍵摸下巴">
-  <canvas id="cv"></canvas>
-  <div class="loading" id="loading">貓咪正在走過來…</div>
-  <div class="bubble" id="msg" aria-live="polite">按住滑鼠（或手指）在牠身上拖曳撫摸</div>
-  <button class="sound theme" id="thm" aria-label="切換白天或夜晚" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
-  <button class="sound shapeBtn" id="shp" aria-label="調整體型" aria-expanded="false" aria-controls="shapeP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   <div class="shape" id="shapeP" hidden>
     <div class="srow"><label for="s-size">大小</label><input type="range" id="s-size" min="0.75" max="1.3" step="0.01"><output id="o-size"></output></div>
     <div class="srow"><label for="s-fat">胖瘦</label><input type="range" id="s-fat" min="-0.15" max="0.25" step="0.01"><output id="o-fat"></output></div>
     <div class="srow"><label for="s-len">身長</label><input type="range" id="s-len" min="-0.08" max="0.12" step="0.01"><output id="o-len"></output></div>
-    <div class="sbtns"><button type="button" id="s-reset">恢復預設</button><button type="button" id="s-rand">隨機一隻</button></div>
+    <div class="sbtns"><button type="button" id="s-reset">恢復體型</button><button type="button" id="s-rand">隨機一隻</button></div>
+    <div class="srow hand-opacity"><label for="s-hand">手的透明度</label><input type="range" id="s-hand" min="0" max="100" step="5" value="50"><output id="o-hand" for="s-hand">50%</output></div>
   </div>
-  <button class="sound" id="snd" aria-label="聲音" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+<div class="stage" id="stage" tabindex="0" role="application" aria-label="撫摸區：按住拖曳撫摸，或按住空白鍵摸背、C 鍵摸下巴">
+  <canvas id="cv"></canvas>
+  <div class="loading" id="loading">貓咪正在走過來…</div>
+  <div class="bubble" id="msg" aria-live="polite">按住滑鼠（或手指）在牠身上拖曳撫摸</div>
 </div>
 <div class="panel">
   <div>
@@ -153,7 +163,21 @@ for(const a of AN){const b=document.createElement('button');b.className='chip';b
  b.addEventListener('click',()=>select(a.id));
  $(a.g===1?'g1':'g2').append(b)}
 
-/* ---------- shape UI ---------- */
+/* ---------- 調整面板 ---------- */
+const handOpacityKey='pet-hand-opacity';
+const defaultHandOpacity=50;
+const storedHandOpacity=Number(store(handOpacityKey)??defaultHandOpacity);
+let handOpacity=Number.isFinite(storedHandOpacity)?clamp(storedHandOpacity,0,100):defaultHandOpacity;
+const handSlider=$('s-hand'),handOutput=$('o-hand');
+handSlider.value=handOpacity;
+handOpacity=handSlider.valueAsNumber;
+handOutput.value=handOpacity+'%';
+handSlider.addEventListener('input',()=>{
+ handOpacity=handSlider.valueAsNumber;
+ handOutput.value=handOpacity+'%';
+ store(handOpacityKey,handOpacity);
+});
+
 const fmt={size:v=>v.toFixed(2)+' 倍',fat:v=>Math.abs(v)<.005?'標準':(v<0?'瘦 ':'胖 ')+Math.round(Math.abs(v)*100)+'%',len:v=>Math.abs(v)<.005?'標準':(v<0?'短 ':'長 ')+Math.round(Math.abs(v)*100)+'%'};
 function shapeDefault(){return Object.assign({},SHD,{size:CFGS[A.id].size})}
 function loadShape(){let v=null;try{v=JSON.parse(store('pet-shape-'+A.id)||'null')}catch(e){}Object.assign(SHT,shapeDefault(),v||{});syncShapeUI()}
@@ -389,11 +413,12 @@ function drawCat(){
  drawHeads();g.setTransform(1,0,0,1,0,0);g.drawImage(headC,0,0)}
 function drawBelly(){const g=bg;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,belC.width,belC.height);M(g);
  const br=1+.015*Math.sin(t*1.9),wig=Math.sin(t*2.4)*.004;const bx=(C.bbox[0]+C.bbox[2])/2;g.translate(bx,BELLY.cy);g.rotate(wig);g.scale(1+(1-st.F)*.04,br);g.translate(-bx,-BELLY.cy);drawWarped(g,'belly',BELLY.cy)}
-function drawHand(){if(!ptr.in)return;const x=ptr.x+ptr.rx,y=ptr.y+ptr.ry,pr=ptr.down&&st.zone,k=.45*vw*(pr?.97:1);
+function drawHand(){if(!ptr.in||handOpacity===0)return;const x=ptr.x+ptr.rx,y=ptr.y+ptr.ry,pr=ptr.down&&st.zone,k=.45*vw*(pr?.97:1);
+ const opacity=handOpacity/100;
  cx.save();cx.setTransform(dpr,0,0,dpr,0,0);cx.translate(x,y);cx.rotate(ptr.ang);
- cx.shadowColor='rgba(40,20,5,.35)';cx.shadowBlur=(pr?10:26)*dpr;cx.shadowOffsetX=(pr?6:22)*dpr;cx.shadowOffsetY=(pr?10:34)*dpr;
+ cx.globalAlpha=opacity;cx.shadowColor='rgba(40,20,5,.35)';cx.shadowBlur=(pr?10:26)*dpr;cx.shadowOffsetX=(pr?6:22)*dpr;cx.shadowOffsetY=(pr?10:34)*dpr;
  cx.drawImage(HAND,-650*k,-700*k,1536*k,1536*k);cx.shadowColor='transparent';
- if(ptr.marks>0){cx.globalAlpha=clamp(ptr.marks)*.85;cx.fillStyle='#b8322a';for(const [a,b,r] of [[-60,40,7],[30,10,7],[-50,110,5],[40,80,5]]){cx.beginPath();cx.ellipse(a*k*2,b*k*2,r*k*3,r*k*2.2,0,0,Math.PI*2);cx.fill()}cx.globalAlpha=1}
+ if(ptr.marks>0){cx.globalAlpha=opacity*clamp(ptr.marks)*.85;cx.fillStyle='#b8322a';for(const [a,b,r] of [[-60,40,7],[30,10,7],[-50,110,5],[40,80,5]]){cx.beginPath();cx.ellipse(a*k*2,b*k*2,r*k*3,r*k*2.2,0,0,Math.PI*2);cx.fill()}cx.globalAlpha=1}
  cx.restore()}
 function heart(x,y,z){cx.beginPath();cx.moveTo(x,y+z*.3);cx.bezierCurveTo(x,y,x-z*.5,y-z*.1,x-z*.5,y+z*.25);cx.bezierCurveTo(x-z*.5,y+z*.6,x,y+z*.8,x,y+z);cx.bezierCurveTo(x,y+z*.8,x+z*.5,y+z*.6,x+z*.5,y+z*.25);cx.bezierCurveTo(x+z*.5,y-z*.1,x,y,x,y+z*.3);cx.fill()}
 function draw(){
