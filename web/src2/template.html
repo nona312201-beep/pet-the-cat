@@ -380,11 +380,13 @@ function scene(){const dk=dark(),fy=oy+FLOOR*s;
  const bw=(C.bbox[2]-C.bbox[0])/1790,c=toScreen(fwdX((C.bbox[0]+C.bbox[2])/2),FLOOR+18),L=s*bw*(1+SH.len*.4);cx.save();cx.translate(c.x,c.y);cx.scale(1,.13);
  const sh=cx.createRadialGradient(-60*L,0,0,-60*L,0,920*L);sh.addColorStop(0,'rgba(25,14,6,.45)');sh.addColorStop(.75,'rgba(25,14,6,.18)');sh.addColorStop(1,'rgba(25,14,6,0)');
  cx.fillStyle=sh;cx.beginPath();cx.arc(-60*L,0,920*L,0,Math.PI*2);cx.fill();cx.restore()}
+const currentHead=()=>st.ang>.5?(st.faceR?'head_bite_back':'head_side_angry'):st.S>.5?'head_side_squint':st.L>.5?'head_front_tilt':'head_side';
+let chooseHead=currentHead;
 function drawHeads(){
  hg.setTransform(1,0,0,1,0,0);hg.clearRect(0,0,headC.width,headC.height);M(hg);
  hg.translate(C.bbox[0]+170,FLOOR);hg.rotate(-.022*st.butt);hg.translate(-C.bbox[0]-170,-FLOOR);
  const hd=st.hd;hg.translate(PIV.x+hd.x,PIV.y+hd.y);hg.rotate(hd.r);hg.scale(1+.015*st.press,1-.045*st.press);hg.translate(-PIV.x,-PIV.y);
- const want=st.ang>.5?(st.faceR?'head_bite_back':'head_side_angry'):st.S>.5?'head_side_squint':st.L>.5?'head_front_tilt':'head_side';
+ const want=chooseHead();
  if(want!==HS.cur){HS.prev=HS.f<1&&HS.prev?HS.prev:HS.cur;HS.cur=want;HS.f=0}
  const put=(key,a)=>{const [n,R]=key.split('|'),p=HD[n],k=p.k;hg.save();if(R){hg.translate(560,0);hg.scale(-1,1);hg.translate(-470,0)}hg.globalAlpha=a;hg.drawImage(IMG[n],p.mx-p.ax*k,p.my-p.ay*k,1536*k,1536*k);hg.restore()};
  if(HS.prev&&HS.f<1)put(HS.prev,1);put(HS.cur,HS.prev&&HS.f<1?HS.f:1);
@@ -475,18 +477,21 @@ function updateUI(force){const now=performance.now();const [mm,c,p]=message();
 /* ---------- loop ---------- */
 function resize(){const rc=stage.getBoundingClientRect();W=Math.max(200,rc.width);H=Math.max(150,rc.height);dpr=Math.min(2,window.devicePixelRatio||1);
  for(const c of [cv,catC,headC,mixC,belC]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}}
+let updateFrame=update;
 if(new URLSearchParams(location.search).get('test')==='1'){
  window.__test={
   view:()=>({ox,oy,s}),
   flip:v=>{st.flipped=v;st.happy=v?90:10;st.irr=0},
   state:()=>({happy:st.happy,irr:st.irr,zone:st.zone,bites:st.bites,F:st.F,head:HS.cur}),
-  outline:()=>catC.toDataURL()
+  outline:()=>catC.toDataURL(),
+  setHead:name=>{chooseHead=()=>name;HS.prev=HS.cur=name;HS.f=1},
+  freeze:value=>{updateFrame=value?()=>{}:update;if(!value)chooseHead=currentHead}
  };
 }
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,Math.max(.001,(now-last)/1000));last=now;
- if(ready){try{update(dt);draw();updateUI(false)}catch(e){console.error(e)}}
+ if(ready){try{updateFrame(dt);draw();updateUI(false)}catch(e){console.error(e)}}
  requestAnimationFrame(frame)}
 select(store('pet2-animal')||'orange');
 requestAnimationFrame(frame);

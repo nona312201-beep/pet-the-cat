@@ -45,3 +45,5 @@ python -m pytest tests/ -q
 ```
 
 測試會在暫存目錄建置離線版，可使用 Playwright 的 Chromium，也可使用本機 Chrome 或 Edge。截圖總覽位於 `tests/report/index.html`，測試結果與量測明細位於 `tests/report/summary.json`。
+
+`tests/report/` 是本機測試產物，由 Git 忽略。`tests/baseline/v2.1.0/` 保存已納入 Git 的參考截圖，供程式重構時逐像素比對。基準用 Windows Chrome、1280 × 800、縮放倍率 1 和停用外部字型請求的環境擷取。

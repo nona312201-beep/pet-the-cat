@@ -93,6 +93,13 @@ class Report:
         )
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--record-baseline", action="store_true",
+        help="以目前版本重建 v2.1.0 基準圖，只在建立基準時執行",
+    )
+
+
 def pytest_configure(config):
     config.stash[REPORT_KEY] = Report(ROOT / "tests" / "report")
 
@@ -158,8 +165,12 @@ def new_page(browser, report, request):
     contexts = []
     errors = []
 
-    def page_for(*, mobile=False):
-        options = {"viewport": {"width": 1060, "height": 860}, "color_scheme": "light"}
+    def page_for(*, mobile=False, viewport=None):
+        options = {
+            "viewport": viewport or {"width": 1060, "height": 860},
+            "color_scheme": "light",
+            "device_scale_factor": 1,
+        }
         if mobile:
             options.update(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         context = browser.new_context(**options)
