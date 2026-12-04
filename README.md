@@ -36,6 +36,8 @@ python tools/build.py --measure --prep --animals tiger,leopard --output build/pr
 
 `--prep` 會更新 `build/webp/` 的處理後素材。`--measure` 會先備份 `web/data/cfg.json`，再更新所選動物的參數，手動微調的量測欄位可能被覆寫。若要讓新切點套用到 WebP，請同時使用 `--prep`。橘貓原圖是頭部量測校正基準。預覽圖位於 `build/review/`。
 
+單獨校準翻肚部位時，在設定 `PET_ASSETS_DIR` 後執行 `python tools/measure_belly.py`。它只更新 `cfg.json` 的 `belly` 設定，原圖的輪廓估計與人工修正可在 `build/review/belly/` 檢查。
+
 ## 測試
 
 安裝依賴後，執行 Playwright 回歸測試。

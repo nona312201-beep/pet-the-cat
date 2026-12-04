@@ -2,6 +2,7 @@ import numpy as np
 from PIL import Image
 
 from config import ASSETS_DIR
+from measure_belly import measure_belly
 
 
 def measure_body(a, placement):
@@ -29,9 +30,6 @@ def measure_body(a, placement):
     cx=hs['mx']; cyh=hs['my']   # center (ax=768)
     piv=[round(cx+104*ratio),round(cyh+88*ratio)]
     hc=[round(cx+24*ratio),round(cyh-22*ratio)]
-    B=np.array(Image.open(ASSETS_DIR/a/'body_belly_up.png').convert('RGBA'))[...,3]>128
-    ys2,xs2=np.nonzero(B); qx0,qy0,qx1,qy1=map(int,(xs2.min(),ys2.min(),xs2.max(),ys2.max()));bw,bh=qx1-qx0,qy1-qy0
-    rel=[(0.315,0.217),(0.306,0.568),(0.69,0.10),(0.69,0.732)]
-    belly=dict(cy=round((qy0+qy1)/2),head=[qx0+238,round((qy0+qy1)/2-33)],headR=210,paws=[[round(qx0+u*bw),round(qy0+v*bh)] for u,v in rel],tailX=round(qx0+0.77*bw))
+    belly = measure_belly(a)
     backY=int(top_y[(piv[0]+root)//2]+60)
     return dict(bbox=[int(bx0),int(by0),int(bx1),int(by1)],floor=floor,tail=tail,paws=paws,piv=piv,hc=hc,ratio=round(ratio,3),belly=belly,backY=backY,root=int(root))
