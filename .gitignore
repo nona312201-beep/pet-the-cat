@@ -16,3 +16,4 @@
 *.tmp
 *.bak-*
 /build/preview/
+/node_modules/

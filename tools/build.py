@@ -3,6 +3,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 from shutil import copyfile
+from subprocess import CalledProcessError
 
 from build_all import build
 from config import ANIMALS, ASSETS_DIR, HEADS, OUT_HTML, SRC
@@ -97,7 +98,7 @@ def main():
 
             prepare_animals(animals)
         build(args.output)
-    except (OSError, ImportError) as error:
+    except (OSError, ImportError, CalledProcessError) as error:
         parser.exit(1, f"建置失敗：{error}\n")
     print(f"HTML 已建置至 {args.output}（{args.output.stat().st_size:,} 位元組）")
 

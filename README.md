@@ -10,14 +10,15 @@
 
 ## 建置
 
-在專案根目錄使用 Python 3.10 以上執行。
+先安裝 Python 3.10 以上及 Node.js 20 以上（含 npm），再於專案根目錄執行。
 
 ```powershell
 python -m pip install -r requirements.txt
+npm ci
 python tools/build.py
 ```
 
-建置完成後，用瀏覽器開啟 `web/index.html` 即可離線遊玩。這個指令使用已提交的 WebP 和 `cfg.json`。驗收預覽可另存一份。
+`npm ci` 依 `package-lock.json` 安裝 esbuild。更新套件時使用 `npm install`。建置完成後，用瀏覽器開啟 `web/index.html` 即可離線遊玩。這個指令使用已提交的 WebP 和 `cfg.json`。驗收預覽可另存一份。
 
 ```powershell
 python tools/build.py --output build/preview/index.html

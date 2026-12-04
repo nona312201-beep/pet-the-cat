@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>摸摸看：貓與大貓</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+__APP_CSS__
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><h1>摸摸看</h1><p>順著毛慢慢摸，看牠瞇眼、歪頭、翻肚——但別摸過頭。</p></div>
+  <div class="controls" role="group" aria-label="遊戲控制">
+    <button class="sound shapeBtn" id="shp" aria-expanded="false" aria-controls="shapeP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>調整</button>
+    <button class="sound theme" id="thm" aria-label="切換白天或夜晚" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    <button class="sound" id="snd" aria-label="聲音" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="shape" id="shapeP" hidden>
+    <div class="srow"><label for="s-size">大小</label><input type="range" id="s-size" min="0.75" max="1.3" step="0.01"><output id="o-size"></output></div>
+    <div class="srow"><label for="s-fat">胖瘦</label><input type="range" id="s-fat" min="-0.15" max="0.25" step="0.01"><output id="o-fat"></output></div>
+    <div class="srow"><label for="s-len">身長</label><input type="range" id="s-len" min="-0.08" max="0.12" step="0.01"><output id="o-len"></output></div>
+    <div class="sbtns"><button type="button" id="s-reset">恢復體型</button><button type="button" id="s-rand">隨機一隻</button></div>
+    <div class="srow hand-opacity"><label for="s-hand">手的透明度</label><input type="range" id="s-hand" min="0" max="100" step="5" value="50"><output id="o-hand" for="s-hand">50%</output></div>
+  </div>
+<div class="stage" id="stage" tabindex="0" role="application" aria-label="撫摸區：按住拖曳撫摸，或按住空白鍵摸背、C 鍵摸下巴">
+  <canvas id="cv"></canvas>
+  <div class="loading" id="loading">貓咪正在走過來…</div>
+  <div class="bubble" id="msg" aria-live="polite">按住滑鼠（或手指）在牠身上拖曳撫摸</div>
+</div>
+<div class="panel">
+  <div>
+    <div class="group"><h2>台灣街貓</h2><div class="chips" id="g1"></div></div>
+    <div class="group"><h2>大貓</h2><div class="chips" id="g2"></div></div>
+    <p class="help">按住拖曳來摸，由頭往尾順毛最好——毛會被撫平、發亮；逆著摸毛會翹起來，而且會一直翹著，要順著摸回去。摸臉頰牠會蹭你的手，拍尾巴根屁股會翹起來。鍵盤：按住 <kbd>空白鍵</kbd> 摸背、<kbd>C</kbd> 摸下巴。摸太久會累積煩躁，適時停手讓牠冷靜。</p>
+  </div>
+  <div class="card">
+    <h3 id="aname">橘貓</h3>
+    <p class="tip" id="atip"></p>
+    <div class="meter happy"><span>舒服</span><div class="bar"><i id="mh"></i></div><b id="vh">0</b></div>
+    <div class="meter irr" id="irrRow"><span>煩躁</span><div class="bar"><i id="mi"></i></div><b id="vi">0</b></div>
+    <div class="stats"><span>本輪撫摸 <b id="sc">0.0</b> 秒</span><span>最佳 <b id="sb">0.0</b> 秒</span><span>被咬 <b id="sx">0</b> 次</span></div>
+  </div>
+</div>
+</main>
+<script>
+__APP_JS__
+</script>
+</body>
+</html>
