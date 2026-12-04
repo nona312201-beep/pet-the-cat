@@ -1,6 +1,8 @@
 // 解碼內嵌圖層，依動物切換素材、座標與目前回合。
 // 切換時建立或重用圖層遮罩與毛流資料，完成後更新遊戲畫面和介面。
 
+import { frame, interfaceTiming, meter } from './tuning.js';
+
 import { AN } from './animals.js';
 import { HS } from './heads.js';
 import { SH, SHT, WC } from './shape.js';
@@ -30,13 +32,13 @@ function select(id){const tok=++selTok,a=AN.find(x=>x.id===id)||AN[0];
   for(const k in WC)delete WC[k];
   if(!PREP[a.id]){FUR=[];prepare();PREP[a.id]={bodyM,bellyM,FUR}}else({bodyM,bellyM,FUR}=PREP[a.id]);
   for(const f of FUR){f.dx=f.dy=f.sx=f.sy=0}trail.length=0;parts.length=0;
-  Object.assign(st,{happy:10,irr:10,petT:0,S:0,L:0,F:0,ang:0,flipped:false,biteT:0,cool:0,lunge:0,run:0,bites:0,butt:0,paw:0,pawHold:0,press:0,rub:{x:0,y:0},hd:{x:0,y:0,r:0},best:+(store('pet2-best-'+a.id)||0)});
+  Object.assign(st,{happy:meter.initialHappy,irr:meter.initialIrritation,petT:0,S:0,L:0,F:0,ang:0,flipped:false,biteT:0,cool:0,lunge:0,run:0,bites:0,butt:0,paw:0,pawHold:0,press:0,rub:{x:0,y:0},hd:{x:0,y:0,r:0},best:+(store('pet2-best-'+a.id)||0)});
   HS.cur='head_side';HS.prev=null;HS.f=1;
   $('aname').innerHTML=`${a.name} <span>${'★'.repeat(a.stars)}${'☆'.repeat(5-a.stars)}</span>`;
-  $('atip').textContent=a.tip+(a.stars>=4?' 這隻看不到煩躁值，只能靠觀察。':'');
-  $('irrRow').classList.toggle('hidden',a.stars>=4);
+  $('atip').textContent=a.tip+(a.stars>=interfaceTiming.adultDifficulty?' 這隻看不到煩躁值，只能靠觀察。':'');
+  $('irrRow').classList.toggle('hidden',a.stars>=interfaceTiming.adultDifficulty);
   loadShape();Object.assign(SH,SHT);
-  update(.016);ready=true;ld.remove();updateUI(true)})}
+  update(frame.initialSeconds);ready=true;ld.remove();updateUI(true)})}
 function prepare(){
  bodyM=mask(g=>{g.drawImage(IMG.body,0,0,MW,MH);g.drawImage(IMG.paws,0,C.paws.y0,C.paws.x1,C.paws.y1-C.paws.y0);g.drawImage(IMG.tail,TAIL.x,TAIL.y-TAIL.oy,TAIL.w,TAIL.h)},.25);
  bellyM=mask(g=>g.drawImage(IMG.belly,0,0,MW,MH),.25);

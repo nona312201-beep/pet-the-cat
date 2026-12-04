@@ -1,13 +1,15 @@
 // 依模擬狀態選擇頭部圖層，保留原有淡入方式與支點。
 // 渲染時寫入頭部 Canvas，測試可暫時指定頭部圖層。
 
+import { reaction } from './tuning.js';
+
 import { C, FLOOR, HC, HD, IMG, PIV } from './assets.js';
 import { st } from './state.js';
 import { M, headC, hg } from './view.js';
 
 const HS={cur:'head_side',prev:null,f:1};
 function headCenter(){return{x:HC.x+st.hd.x,y:HC.y+st.hd.y}}
-const currentHead=()=>st.ang>.5?(st.faceR?'head_bite_back':'head_side_angry'):st.S>.5?'head_side_squint':st.L>.5?'head_front_tilt':'head_side';
+const currentHead=()=>st.ang>reaction.headThreshold?(st.faceR?'head_bite_back':'head_side_angry'):st.S>reaction.headThreshold?'head_side_squint':st.L>reaction.headThreshold?'head_front_tilt':'head_side';
 let chooseHead=currentHead;
 function drawHeads(){
  hg.setTransform(1,0,0,1,0,0);hg.clearRect(0,0,headC.width,headC.height);M(hg);

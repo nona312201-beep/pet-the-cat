@@ -1,6 +1,8 @@
 // 建立動物按鈕、體型與透明度滑桿、主題和狀態文字。
 // 保存設定時沿用既有 localStorage 鍵名，讀取模擬狀態更新畫面。
 
+import { interfaceTiming, meter, roll } from './tuning.js';
+
 import { AN, BAD, GOOD, ZN } from './animals.js';
 import { A, CFGS, select } from './assets.js';
 import { SHD, SHT } from './shape.js';
@@ -25,7 +27,7 @@ function syncShapeUI(){for(const k of ['size','fat','len']){$('s-'+k).value=SHT[
 function saveShape(){store('pet-shape-'+A.id,JSON.stringify(SHT))}
 function initShapeUI(){
  const handOpacityKey='pet-hand-opacity';
- const defaultHandOpacity=50;
+ const defaultHandOpacity=interfaceTiming.defaultHandOpacity;
  const storedHandOpacity=Number(store(handOpacityKey)??defaultHandOpacity);
  handOpacity=Number.isFinite(storedHandOpacity)?clamp(storedHandOpacity,0,100):defaultHandOpacity;
  const handSlider=$('s-hand'),handOutput=$('o-hand');
@@ -55,28 +57,28 @@ let curMsg='',msgAt=0,lastUI=0;
 function message(){const z=st.zone,w=A.warn;
  if(st.biteT>0)return['咬！摸過頭了。','bad',9];
  if(st.cool>0)return['牠還在生氣，先放手讓牠冷靜。','bad',8];
- if(st.irr>80)return[w<.5?'……牠安靜得有點不對勁。':'牠回頭哈氣了——快停手！','bad',7];
- if(st.irr>60)return[w<.5?'尾巴尖輕輕抽了一下。':w<.8?'牠轉頭盯著你，喉嚨裡低吼。':'牠轉頭盯著你，尾巴甩得很用力。','bad',6];
- if(st.irr>45&&w>=.5)return['背上的皮在抖，尾巴開始甩了。','bad',6];
+ if(st.irr>meter.angry)return[w<interfaceTiming.lowWarningVisibility?'……牠安靜得有點不對勁。':'牠回頭哈氣了——快停手！','bad',7];
+ if(st.irr>meter.look)return[w<interfaceTiming.lowWarningVisibility?'尾巴尖輕輕抽了一下。':w<interfaceTiming.growlVisibility?'牠轉頭盯著你，喉嚨裡低吼。':'牠轉頭盯著你，尾巴甩得很用力。','bad',6];
+ if(st.irr>meter.twitch&&w>=interfaceTiming.lowWarningVisibility)return['背上的皮在抖，尾巴開始甩了。','bad',6];
  if(st.petting&&st.rough)return['太快太用力了，慢一點。','bad',5];
  if(st.petting&&st.against)return['逆毛摸，毛都翹起來了。','bad',5];
- if(st.paw>.5&&z==='paw')return['縮腳了！腳掌不給碰。','bad',5];
+ if(st.paw>interfaceTiming.visiblePaw&&z==='paw')return['縮腳了！腳掌不給碰。','bad',5];
  if(st.petting&&st.q<0)return[BAD[z],'bad',5];
- if(st.F>.6&&z==='belly'&&st.petting)return[A.pref.belly>0?'肚子也可以摸！軟綿綿的。':'翻肚是陷阱啊……','good',5];
- if(st.F>.6)return['翻肚了！要不要摸肚子呢？','good',4];
- if(st.butt>.5)return['屁股翹起來了～拍拍尾巴根最舒服。','good',4];
- if(hyp(st.rub.x,st.rub.y)>8&&st.petting)return['牠用頭蹭你的手～','good',4];
- if(st.S>.6)return[A.sound==='chuff'?'瞇眼了，鼻子噗噗噴氣～':'瞇眼了，呼嚕呼嚕～','good',3];
- if(st.L>.6&&st.petting)return['牠轉頭看著你。','good',3];
+ if(st.F>roll.messageThreshold&&z==='belly'&&st.petting)return[A.pref.belly>0?'肚子也可以摸！軟綿綿的。':'翻肚是陷阱啊……','good',5];
+ if(st.F>roll.messageThreshold)return['翻肚了！要不要摸肚子呢？','good',4];
+ if(st.butt>interfaceTiming.visibleRump)return['屁股翹起來了～拍拍尾巴根最舒服。','good',4];
+ if(hyp(st.rub.x,st.rub.y)>interfaceTiming.visibleRub&&st.petting)return['牠用頭蹭你的手～','good',4];
+ if(st.S>interfaceTiming.visibleReaction)return[A.sound==='chuff'?'瞇眼了，鼻子噗噗噴氣～':'瞇眼了，呼嚕呼嚕～','good',3];
+ if(st.L>interfaceTiming.visibleReaction&&st.petting)return['牠轉頭看著你。','good',3];
  if(st.petting&&GOOD[z])return[GOOD[z],'good',2];
-  if(!st.petting&&st.ruffled>.08)return['背上的毛被逆摸翹起來了，順著毛摸回去吧。','',2];
+  if(!st.petting&&st.ruffled>interfaceTiming.visibleRuffle)return['背上的毛被逆摸翹起來了，順著毛摸回去吧。','',2];
  if(ptr.in&&!ptr.down)return['按住拖曳來摸'+(z?ZN[z]:'牠'),'',1];
  return[`${A.name}在曬太陽。按住拖曳來摸牠。`,'',0]}
 function updateUI(force){const now=performance.now();const [mm,c,p]=message();
- if(mm!==curMsg&&(force||p>=5||now-msgAt>900)){curMsg=mm;msgAt=now;const el=$('msg');el.textContent=mm;el.className='bubble '+c}
- if(!force&&now-lastUI<100)return;lastUI=now;
+ if(mm!==curMsg&&(force||p>=interfaceTiming.messagePriority||now-msgAt>interfaceTiming.messageMilliseconds)){curMsg=mm;msgAt=now;const el=$('msg');el.textContent=mm;el.className='bubble '+c}
+ if(!force&&now-lastUI<interfaceTiming.metersMilliseconds)return;lastUI=now;
  $('mh').style.width=st.happy+'%';$('vh').textContent=Math.round(st.happy);
- if(A.stars>=4){$('mi').style.width='0';$('vi').textContent='？'}else{$('mi').style.width=st.irr+'%';$('vi').textContent=Math.round(st.irr)}
+ if(A.stars>=interfaceTiming.adultDifficulty){$('mi').style.width='0';$('vi').textContent='？'}else{$('mi').style.width=st.irr+'%';$('vi').textContent=Math.round(st.irr)}
  $('sc').textContent=st.run.toFixed(1);$('sb').textContent=st.best.toFixed(1);$('sx').textContent=st.bites}
 
 export { store, initPicker, initShapeUI, loadShape, initTheme, dark, handOpacity, updateUI };

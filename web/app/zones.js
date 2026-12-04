@@ -1,6 +1,8 @@
 // 用模型座標及遮罩判定滑鼠在頭、下巴、背、臀、腹、腳或尾。
 // 提供逆毛方向的判定，供模擬計算動物反應。
 
+import { roll, touch } from './tuning.js';
+
 import { BELLY, BPAWS, C, FLOOR, bellyM, bodyM } from './assets.js';
 import { headCenter } from './heads.js';
 import { M2B } from './shape.js';
@@ -12,7 +14,7 @@ function px(m,x,y){const X=Math.round(x*m.sc),Y=Math.round(y*m.sc);if(!m.d||X<0|
 const alphaAt=(m,x,y)=>{const p=px(m,x,y);return p?p[3]:(m.d?0:255)};
 
 function zoneAt(mw){
- if(st.F>.5){const m=M2B(mw.x,mw.y,BELLY.cy);if(alphaAt(bellyM,m.x,m.y)<40)return null;
+ if(st.F>roll.sideThreshold){const m=M2B(mw.x,mw.y,BELLY.cy);if(alphaAt(bellyM,m.x,m.y)<40)return null;
   if(hyp(m.x-BELLY.head[0],m.y-BELLY.head[1])<BELLY.headR)return m.y>BELLY.head[1]+50?'chin':'head';
   for(const p of BPAWS)if(hyp(m.x-p[0],m.y-p[1])<100)return'paw';
   return m.x>BELLY.tailX?'tail':'belly'}
@@ -26,7 +28,7 @@ function zoneAt(mw){
  return'back'}
 
 function againstGrain(zone,flip,vx,vy){
- return ['back','head','rump'].includes(zone)&&flip<.5&&vx<-500&&Math.abs(vx)>Math.abs(vy)*1.2;
+ return ['back','head','rump'].includes(zone)&&flip<roll.sideThreshold&&vx<touch.reverseSpeed&&Math.abs(vx)>Math.abs(vy)*touch.reverseSlope;
 }
 
 export { mask, px, zoneAt, againstGrain };

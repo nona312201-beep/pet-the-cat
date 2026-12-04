@@ -1,6 +1,8 @@
 // 合成舞台、動物圖層、翻肚圖、手及畫面粒子。
 // 從模擬與介面讀取狀態，逐畫格繪製到舞台 Canvas。
 
+import { roll, visuals } from './tuning.js';
+
 import { BELLY, C, FLOOR, FUR, HAND, IMG, TAIL } from './assets.js';
 import { drawFur } from './fur.js';
 import { drawHeads } from './heads.js';
@@ -27,7 +29,7 @@ function scene(){const dk=dark(),fy=oy+FLOOR*s;
  cx.fillStyle=sh;cx.beginPath();cx.arc(-60*L,0,920*L,0,Math.PI*2);cx.fill();cx.restore()}
 function drawCat(){
  const g=cg;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,catC.width,catC.height);M(g);
- const br=1+.012*Math.sin(t*1.7);g.translate(0,FLOOR);g.scale(1,br);g.translate(0,-FLOOR);
+ const br=1+.012*Math.sin(t*visuals.bodyBreathSpeed);g.translate(0,FLOOR);g.scale(1,br);g.translate(0,-FLOOR);
  g.translate(C.bbox[0]+170,FLOOR);g.rotate(-.022*st.butt);g.translate(-C.bbox[0]-170,-FLOOR);
  drawWarped(g,'body',FLOOR);
  {const P=C.paws;g.drawImage(IMG.paws,st.paw*34,P.y0-st.paw*7,P.x1,P.y1-P.y0)}
@@ -41,7 +43,7 @@ function drawCat(){
  g.globalCompositeOperation='source-over';
  drawHeads();g.setTransform(1,0,0,1,0,0);g.drawImage(headC,0,0)}
 function drawBelly(){const g=bg;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,belC.width,belC.height);M(g);
- const br=1+.015*Math.sin(t*1.9),wig=Math.sin(t*2.4)*.004;const bx=(C.bbox[0]+C.bbox[2])/2;g.translate(bx,BELLY.cy);g.rotate(wig);g.scale(1+(1-st.F)*.04,br);g.translate(-bx,-BELLY.cy);drawWarped(g,'belly',BELLY.cy)}
+ const br=1+.015*Math.sin(t*visuals.bellyBreathSpeed),wig=Math.sin(t*visuals.bellySwaySpeed)*.004;const bx=(C.bbox[0]+C.bbox[2])/2;g.translate(bx,BELLY.cy);g.rotate(wig);g.scale(1+(1-st.F)*.04,br);g.translate(-bx,-BELLY.cy);drawWarped(g,'belly',BELLY.cy)}
 function drawHand(){if(!ptr.in||handOpacity===0)return;const x=ptr.x+ptr.rx,y=ptr.y+ptr.ry,pr=ptr.down&&st.zone,k=.45*vw*(pr?.97:1);
  const opacity=handOpacity/100;
  cx.save();cx.setTransform(dpr,0,0,dpr,0,0);cx.translate(x,y);cx.rotate(ptr.ang);
@@ -54,12 +56,12 @@ function draw(){
  fitView(C,FLOOR,SH,fwdX);
  scene();
  const F=st.F;
- if(F<.995)drawCat();if(F>.005)drawBelly();
+ if(F<roll.almostShown)drawCat();if(F>roll.almostHidden)drawBelly();
  let out;
- if(F<=.005)out=catC;else if(F>=.995)out=belC;
+ if(F<=roll.almostHidden)out=catC;else if(F>=roll.almostShown)out=belC;
  else{mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,mixC.width,mixC.height);mg.globalCompositeOperation='lighter';mg.globalAlpha=1-F;mg.drawImage(catC,0,0);mg.globalAlpha=F;mg.drawImage(belC,0,0);mg.globalAlpha=1;mg.globalCompositeOperation='source-over';out=mixC}
  cx.setTransform(1,0,0,1,0,0);
- if(st.shake>0)cx.translate((Math.random()-.5)*16*st.shake*dpr,(Math.random()-.5)*16*st.shake*dpr);
+ if(st.shake>0)cx.translate((Math.random()-.5)*visuals.shakePixels*st.shake*dpr,(Math.random()-.5)*visuals.shakePixels*st.shake*dpr);
  cx.drawImage(out,0,0);
  cx.setTransform(dpr,0,0,dpr,0,0);
  if(dark()){cx.globalCompositeOperation='multiply';cx.fillStyle='#b4b2cc';cx.fillRect(0,0,W,H);cx.globalCompositeOperation='source-over'}
