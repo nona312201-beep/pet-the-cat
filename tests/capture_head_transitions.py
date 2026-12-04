@@ -45,8 +45,11 @@ CAPTURE = """
     hook.setHead(to, true);
     hook.step();
     if (hook.state().headFraction !== 0) throw Error('沒有捕捉到起始畫格');
-    let frame = 0;
+    let frame = 0, mixed = 0, significant = 0;
     while (frame < maximumFrames) {
+        const weights = Object.values(hook.headWeights());
+        if (weights.filter(weight => weight > 0).length > 1) mixed++;
+        if (weights.filter(weight => weight >= .15 && weight <= .85).length > 1) significant++;
         const x = frame * (w+gap);
         g.fillText((frame*1000/60).toFixed(1)+' ms',x+4,15);
         g.drawImage(stage,left,top,right-left,bottom-top,x,titleHeight,w,h);
@@ -58,7 +61,7 @@ CAPTURE = """
     const output = document.createElement('canvas');
     output.width = (w+gap)*(frame+1)-gap; output.height = sheet.height;
     output.getContext('2d').drawImage(sheet,0,0);
-    return {png:output.toDataURL().split(',')[1], frames:frame+1, ms:frame*1000/60};
+    return {png:output.toDataURL().split(',')[1], frames:frame+1, ms:frame*1000/60, mixed, significant};
 }
 """
 
@@ -71,7 +74,7 @@ def write_index(output, results):
             title = f"{EXPRESSIONS[transition['from']]} → {EXPRESSIONS[transition['to']]}"
             path = escape(f"{animal}/{transition['file']}", quote=True)
             rows.append(
-                f'<h3>{title} · {transition["ms"]:.0f} 毫秒</h3>'
+                f'<h3>{title} · {transition["ms"]:.0f} 毫秒 · 混合 {transition["significant"]} 格</h3>'
                 f'<div class="strip"><a href="{path}"><img loading="lazy" src="{path}" alt="{title}的逐格聯絡表"></a></div>'
             )
         sections.append(f"<details><summary>{NAMES[animal]}</summary>{''.join(rows)}</details>")

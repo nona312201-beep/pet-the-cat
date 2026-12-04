@@ -46,10 +46,10 @@ export const reaction = {
   tailIrritationLift: .25, tailRumpLift: .35, tailSmoothing: .4,
 };
 
-// 表情過渡時間、支點補間與暫時的局部頭部遮罩。
+// 表情動作持續 250 ms。相近側臉的淡接在動作峰值前後共 38 ms。
 export const headTransition = {
   seconds: .25, zoom: .04, tilt: Math.PI/60,
-  rasterScale: .5, alphaThreshold: 110, fringeFade: 16,
+  relatedMixSeconds: .038, interruptSeconds: 1/60, minimumEarOverlap: .9,
 };
 
 export const furMotion = {
