@@ -6,7 +6,7 @@ import { bite, meter, reaction, roll, touch, visuals } from './tuning.js';
 import { A, C, FUR, HC, PIV, TAIL } from './assets.js';
 import { burst, buzz, updateAudio } from './audio.js';
 import { recoverFur, strokeFur } from './fur.js';
-import { HS, headCenter } from './heads.js';
+import { advanceHead, headCenter } from './heads.js';
 import { M2B, SH, SHT, W2M } from './shape.js';
 import { clamp, hyp, keys, lerp, parts, ptr, st, trail } from './state.js';
 import { store } from './ui.js';
@@ -82,7 +82,7 @@ function update(dt){
   if(st.lunge>0){const q=C.ratio,dx=R?clamp(ex,0,70*q):clamp(ex,-70*q,0),dy=clamp(ey,-40*q,50*q);hx+=dx*st.lunge*.8;hy+=dy*st.lunge*.8}}
  hx+=st.rub.x;hy+=st.rub.y+st.press*7;hr+=st.rub.x*.0025+st.rub.y*-.002;
  st.hd={x:hx,y:hy,r:hr};
- HS.f=Math.min(1,HS.f+dt*reaction.headBlend);
+ advanceHead(dt);
  st.shake=Math.max(0,st.shake-dt);st.flash=Math.max(0,st.flash-dt*bite.flashDecay);ptr.marks=Math.max(0,ptr.marks-dt);ptr.rx*=Math.exp(-dt*bite.recoilDecay);ptr.ry*=Math.exp(-dt*bite.recoilDecay);
  const twk=clamp((st.irr-meter.look)/40)*vis;
  recoverFur(FUR,dt,t,twk);
