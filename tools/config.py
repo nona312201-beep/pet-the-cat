@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "web" / "src2"
+DATA_DIR = ROOT / "web" / "data"
 BUILD_WEBP = ROOT / "build" / "webp"
 REVIEW = ROOT / "build" / "review"
 OUT_HTML = ROOT / "web" / "index.html"

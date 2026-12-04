@@ -34,7 +34,7 @@ python tools/build.py --prep --animals orange --output build/preview/index.html
 python tools/build.py --measure --prep --animals tiger,leopard --output build/preview/index.html
 ```
 
-`--prep` 會更新 `build/webp/` 的處理後素材。`--measure` 會先備份 `web/src2/cfg.json`，再更新所選動物的參數，手動微調的量測欄位可能被覆寫。若要讓新切點套用到 WebP，請同時使用 `--prep`。橘貓原圖是頭部量測校正基準。預覽圖位於 `build/review/`。
+`--prep` 會更新 `build/webp/` 的處理後素材。`--measure` 會先備份 `web/data/cfg.json`，再更新所選動物的參數，手動微調的量測欄位可能被覆寫。若要讓新切點套用到 WebP，請同時使用 `--prep`。橘貓原圖是頭部量測校正基準。預覽圖位於 `build/review/`。
 
 ## 測試
 

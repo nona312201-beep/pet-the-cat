@@ -2,7 +2,7 @@ import base64
 import json
 import subprocess
 
-from config import ANIMALS, BUILD_WEBP, LAYERS, ROOT, SRC
+from config import ANIMALS, BUILD_WEBP, LAYERS, ROOT, DATA_DIR
 
 
 def embedded_webp(path):
@@ -37,7 +37,7 @@ def build(output):
             layer: image_uri(BUILD_WEBP / animal / f"{layer}.webp") for layer in LAYERS
         }
 
-    cfg = json.loads((SRC / "cfg.json").read_text(encoding="utf-8"))
+    cfg = json.loads((DATA_DIR / "cfg.json").read_text(encoding="utf-8"))
     app = ROOT / "web" / "app"
     output_js = subprocess.run(
         ["node", str(ROOT / "tools" / "bundle.cjs")],

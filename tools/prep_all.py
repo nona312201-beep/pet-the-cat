@@ -2,7 +2,7 @@ import json
 
 import numpy as np
 from PIL import Image, ImageDraw
-from config import ASSETS_DIR, BUILD_WEBP, HEADS, REVIEW, SRC
+from config import ASSETS_DIR, BUILD_WEBP, HEADS, REVIEW, DATA_DIR
 
 
 def load(p): return np.array(Image.open(p).convert('RGBA')).astype(np.float32)
@@ -42,7 +42,7 @@ def run(a, bodyparams):
     d=ImageDraw.Draw(pv); d.ellipse([bp['piv'][0]-12,bp['piv'][1]-12,bp['piv'][0]+12,bp['piv'][1]+12],fill=(255,0,0,255)); d.line([(0,bp['floor']),(2048,bp['floor'])],fill=(0,255,0,255),width=3)
     return pv.convert('RGB').resize((1024,512))
 def prepare_animals(animals):
-    bodies = json.loads((SRC / 'bodyparams.json').read_text(encoding='utf-8'))
+    bodies = json.loads((DATA_DIR / 'bodyparams.json').read_text(encoding='utf-8'))
     REVIEW.mkdir(parents=True, exist_ok=True)
     ims=[(a,run(a,bodies[a])) for a in animals]
     S=Image.new('RGB',(2048,512*((len(ims)+1)//2)),'white')

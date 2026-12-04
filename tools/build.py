@@ -6,15 +6,15 @@ from shutil import copyfile
 from subprocess import CalledProcessError
 
 from build_all import build
-from config import ANIMALS, ASSETS_DIR, HEADS, OUT_HTML, SRC
+from config import ANIMALS, ASSETS_DIR, HEADS, OUT_HTML, DATA_DIR
 
 
 def load_json(name):
-    return json.loads((SRC / name).read_text(encoding="utf-8"))
+    return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 
 
 def write_json(name, data, **options):
-    (SRC / name).write_bytes(json.dumps(data, **options).encode("utf-8"))
+    (DATA_DIR / name).write_bytes(json.dumps(data, **options).encode("utf-8"))
 
 
 def game_config(placement, body, size):
@@ -59,8 +59,8 @@ def measure_animals(animals):
 
     save_previews(selected_placements)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    backup = SRC / f"cfg.json.bak-{stamp}"
-    copyfile(SRC / "cfg.json", backup)
+    backup = DATA_DIR / f"cfg.json.bak-{stamp}"
+    copyfile(DATA_DIR / "cfg.json", backup)
     print(f"原有遊戲參數已備份至 {backup}")
     write_json("placements.json", placements, indent=1)
     write_json("bodyparams.json", bodies, indent=1)

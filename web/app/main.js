@@ -20,7 +20,16 @@ initTheme();
 
 let updateFrame=update;
 if(new URLSearchParams(location.search).get('test')==='1'){
- installTestHook(value=>{updateFrame=value?()=>{}:update});
+ let frozen=false;
+ installTestHook(value=>{
+  frozen=Boolean(value);
+  updateFrame=frozen?()=>{}:update;
+ },(n=1,dt=1/60)=>{
+  if(!frozen||!ready)throw new Error('逐格推進需要先載入動物並凍結畫面。');
+  if(!Number.isSafeInteger(n)||n<1||!Number.isFinite(dt)||dt<=0)
+   throw new RangeError('畫格數和每格秒數須為正數，畫格數須為整數。');
+  for(let i=0;i<n;i++){update(dt);draw();updateUI(false)}
+ });
 }
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 let last=performance.now();

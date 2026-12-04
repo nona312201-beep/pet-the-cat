@@ -136,7 +136,7 @@ def offline_url(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def config():
-    return json.loads((ROOT / "web" / "src2" / "cfg.json").read_bytes())
+    return json.loads((ROOT / "web" / "data" / "cfg.json").read_bytes())
 
 
 @pytest.fixture(scope="session")
