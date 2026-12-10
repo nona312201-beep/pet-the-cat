@@ -60,31 +60,41 @@ def start(page, level):
     assert page.evaluate("window.__test.story.state().phase") == "play"
 
 
-def test_first_visit_starts_story_and_returning_player_keeps_free_mode(new_page, offline_url):
+def test_first_visit_starts_story_and_free_mode_is_locked(new_page, offline_url):
     page = new_page(story=True)
     page.goto(offline_url)
     page.locator("#loading").wait_for(state="hidden")
     expect(page.get_by_role("button", name="故事模式")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".cover")).to_be_visible()
     cards = page.locator(".lvcard")
     expect(cards).to_have_count(len(LEVELS))
     expect(page.locator(".lvcard:not([disabled])")).to_have_count(1)
     expect(page.locator(".lvcard[data-level='1-1']")).to_be_enabled()
+    expect(page.locator(".modebtn[data-mode='free']")).to_be_disabled()
+    expect(page.locator(".cover .cfree")).to_be_disabled()
 
-    page.get_by_role("button", name="自由撫摸").click()
+    # 以前玩過自由撫摸、但還沒全破的玩家，也從故事開始。
+    returning = new_page(story=True)
+    returning.add_init_script("localStorage.setItem('pet2-animal', 'tiger'); localStorage.setItem('pet-story-mode', 'free')")
+    returning.goto(offline_url)
+    expect(returning.get_by_role("button", name="故事模式")).to_have_attribute("aria-pressed", "true")
+    expect(returning.locator(".modebtn[data-mode='free']")).to_be_disabled()
+
+
+def test_cleared_story_unlocks_free_mode(new_page, offline_url):
+    page = open_story(new_page, offline_url, {"stars": {lv: 1 for lv in LEVELS}, "chapters": {"1": 1, "2": 1, "3": 1}, "ended": True, "intro": True})
+    free = page.locator(".modebtn[data-mode='free']")
+    expect(free).to_be_enabled()
+    free.click()
     expect(page.locator("#g1 .chip")).to_have_count(5)
     page.reload()
     expect(page.get_by_role("button", name="自由撫摸")).to_have_attribute("aria-pressed", "true")
-
-    returning = new_page(story=True)
-    returning.add_init_script("localStorage.setItem('pet2-animal', 'tiger')")
-    returning.goto(offline_url)
-    expect(returning.get_by_role("button", name="自由撫摸")).to_have_attribute("aria-pressed", "true")
-    expect(returning.locator(".chip[data-id='tiger']")).to_have_attribute("aria-pressed", "true")
 
 
 def test_level_flow_saves_stars_and_unlocks_next(new_page, offline_url):
     page = open_story(new_page, offline_url)
     page.locator(".lvcard[data-level='1-1']").click()
+    expect(page.locator(".cover")).to_be_hidden()
     expect(page.locator(".sov-card.chapter")).to_contain_text("阿嬤的託付")
     page.locator(".sov-card button.primary").click()
     dialogue = page.locator("#dlg")
@@ -116,6 +126,7 @@ def test_level_flow_saves_stars_and_unlocks_next(new_page, offline_url):
     expect(page.locator(".sov-card.next")).to_contain_text("廟口的守門員")
     page.locator(".sov-card").get_by_role("button", name="回到地圖").click()
     expect(page.locator(".lvcard[data-level='1-2']")).to_be_enabled()
+    expect(page.locator(".wnode[data-level='1-2']")).not_to_have_class("wnode locked")
     page.reload()
     page.locator("#loading").wait_for(state="hidden")
     expect(page.locator(".lvcard[data-level='1-2']")).to_be_enabled()
@@ -143,7 +154,7 @@ def test_locked_level_cannot_start(new_page, offline_url):
     page = open_story(new_page, offline_url)
     page.evaluate("window.__test.story.start('2-4')")
     page.wait_for_timeout(200)
-    assert page.evaluate("window.__test.story.state().phase") == "map"
+    assert page.evaluate("window.__test.story.state().phase") == "cover"
 
 
 @pytest.mark.parametrize("level", LEVELS)

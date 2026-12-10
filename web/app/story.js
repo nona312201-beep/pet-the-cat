@@ -11,19 +11,24 @@ import { chime } from './audio.js';
 import { setNightOverride, store } from './ui.js';
 import { $, stage } from './view.js';
 import { isLand, setDrawer } from './layout.js';
+import { initWorldMap, mapApi } from './worldmap.js';
+import { audioInit } from './audio.js';
+import { dark } from './ui.js';
 
 const SAVE_KEY='pet-story-v1',MODE_KEY='pet-story-mode';
 let save=loadSave();
 let mode='free',phase='map',L=null,S=null,startTok=0;
 let hudAt=0,hintAt=0,hintIdx=0,lastBites=0,hintText='';
 
-function loadSave(){try{const v=JSON.parse(store(SAVE_KEY)||'null');if(v&&typeof v==='object')return{stars:v.stars||{},chapters:v.chapters||{},ended:!!v.ended}}catch(e){}return{stars:{},chapters:{},ended:false}}
+function loadSave(){try{const v=JSON.parse(store(SAVE_KEY)||'null');if(v&&typeof v==='object')return{stars:v.stars||{},chapters:v.chapters||{},ended:!!v.ended,intro:!!v.intro}}catch(e){}return{stars:{},chapters:{},ended:false,intro:false}}
 function writeSave(){store(SAVE_KEY,JSON.stringify(save))}
 const levelIndex=id=>LEVELS.findIndex(l=>l.id===id);
 const unlocked=l=>{const i=levelIndex(l.id);return i===0||save.stars[LEVELS[i-1].id]>0};
 const animalOf=l=>AN.find(a=>a.id===l.animal);
 const nextLevel=()=>LEVELS.find(l=>!save.stars[l.id]&&unlocked(l))||LEVELS[LEVELS.length-1];
 const totalStars=()=>LEVELS.reduce((n,l)=>n+(save.stars[l.id]||0),0);
+// 自由撫摸要十關全部過關才開放。
+const freeUnlocked=()=>LEVELS.every(l=>save.stars[l.id]>0);
 
 /* ---------- 目標判定 ---------- */
 // keep：預設達成，違反就失敗（不被咬、不碰某處、限時）。其餘是「做到一次就算」。
@@ -107,8 +112,11 @@ function hideOverlay(){ov.hidden=true;card.hidden=true;dlg.hidden=true}
 function releaseInput(){ptr.down=false;keys.space=keys.c=false}
 
 /* ---------- 關卡流程 ---------- */
-function startLevel(id,{skipIntro=false}={}){
+function startLevel(id,opts={}){
  const lv=LEVELS.find(l=>l.id===id);if(!lv||!unlocked(lv))return;
+ if(mapApi.isVisible()){const tok=++startTok;phase='loading';gate.block=true;mapApi.zoomInto(id,()=>{if(tok===startTok){mapApi.hide();loadLevel(lv,opts)}});return}
+ loadLevel(lv,opts)}
+function loadLevel(lv,{skipIntro=false}={}){const id=lv.id;mapApi.hideCover();
  const tok=++startTok;L=lv;S=null;phase='loading';gate.block=true;releaseInput();hideOverlay();setDrawer(false);
  setNightOverride(lv.night?true:null);renderPanel();
  select(lv.animal,false).then(()=>{if(tok!==startTok)return;nameCard();
@@ -139,16 +147,21 @@ function finish(win){phase='result';gate.block=true;releaseInput();updateHud();c
  const list=L.goals.map(g=>`<li class="ok">✓ ${esc(g.label)}</li>`).join('')+L.bonus.map((g,i)=>`<li class="${bonusOk[i]?'ok':'miss'}">${bonusOk[i]?'★':'☆'} ${esc(g.label)}</li>`).join('');
  showCard(`<p class="kicker">${esc(L.id)}　${esc(L.title)}</p><h2>完成！</h2><div class="bigstars">${starRow(stars)}</div><ul class="rlist">${list}</ul><p class="time">用時 ${fmtTime(S.time)}${stars>prev&&prev?'　新紀錄！':''}</p>`,
   [['繼續',()=>{hideOverlay();phase='outro';dialogue(L.outro,afterOutro)},true],['再玩一次',()=>startLevel(L.id,{skipIntro:true})]],'win')}
-function afterOutro(){const i=levelIndex(L.id),nx=LEVELS[i+1];renderPanel();
- if(!nx){save.ended=true;writeSave();phase='ending';
-  showCard(`<p class="kicker">終</p><h2>謝謝你陪牠們走完這段路</h2><div class="bigstars">${starRow(Math.round(totalStars()/LEVELS.length),3)}</div><p>總共獲得 <b>${totalStars()}</b> / ${LEVELS.length*3} 顆星。</p><p>想再摸摸誰，都可以到「自由撫摸」找牠們。關卡也能重玩拿滿星。</p>`,
+function afterOutro(){const i=levelIndex(L.id),nx=LEVELS[i+1];renderPanel();syncModes();
+ if(!nx){const first=!save.ended;save.ended=true;writeSave();phase='ending';
+  showCard(`<p class="kicker">終</p><h2>謝謝你陪牠們走完這段路</h2><div class="bigstars">${starRow(Math.round(totalStars()/LEVELS.length),3)}</div><p>總共獲得 <b>${totalStars()}</b> / ${LEVELS.length*3} 顆星。</p>${freeUnlocked()?`<p class="unlock">🎉 ${first?'「自由撫摸」解鎖了！':'「自由撫摸」已開放。'}九隻動物都可以隨時去摸。</p>`:''}<p>關卡也能重玩拿滿星。</p>`,
    [['回到地圖',toMap,true],['自由撫摸',()=>setMode('free')]],'ending');return}
  phase='next';
  showCard(`<p class="kicker">下一關　${esc(nx.id)}</p><h2>${esc(nx.title)}</h2><p>${esc(nx.nick)}・${esc(animalOf(nx).name)}・${esc(SCENE_NAMES[nx.animal])}</p>`,
   [['開始',()=>startLevel(nx.id),true],['回到地圖',toMap]],'next')}
 function nameCard(){if(!L)return;const a=animalOf(L);$('aname').innerHTML=`${esc(L.nick)}<small class="species">${esc(a.name)}</small> <span>${'★'.repeat(a.stars)}${'☆'.repeat(5-a.stars)}</span>`}
-function toMap(){startTok++;phase='map';L=null;S=null;gate.block=false;hideOverlay();setNightOverride(null);renderPanel();if(isLand())setDrawer(true);
- const nx=nextLevel();if(A.id!==nx.animal)select(nx.animal,false)}
+function toMap(){const from=L&&L.id;mapApi.hideCover();startTok++;phase='map';L=null;S=null;gate.block=true;releaseInput();hideOverlay();setNightOverride(null);setDrawer(false);renderPanel();syncModes();
+ mapApi.show({from})}
+function showCover(){startTok++;phase='cover';L=null;S=null;gate.block=false;releaseInput();hideOverlay();setNightOverride(null);renderPanel();mapApi.hide();mapApi.showCover();if(A.id!=='orange')select('orange',false)}
+function coverStart(){audioInit();phase='map';gate.block=true;releaseInput();
+ if(!save.intro){save.intro=true;writeSave();mapApi.leaveCover(true)}else mapApi.leaveCover(false)}
+function mapData(){const nx=nextLevel();return{levels:LEVELS,stars:save.stars,total:totalStars(),next:nx.id,freeUnlocked:freeUnlocked(),
+ unlocked:id=>unlocked(LEVELS.find(l=>l.id===id)),animal:id=>animalOf(LEVELS.find(l=>l.id===id))}}
 const fmtTime=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
 /* ---------- 左側面板：地圖或關卡目標 ---------- */
@@ -189,26 +202,31 @@ function renderMap(box){
    b.addEventListener('click',()=>startLevel(l.id));grid.append(b)}
   sec.append(grid);box.append(sec)}
  const tools=el('div','maptools');const reset=el('button','','清除故事進度');reset.type='button';
- reset.addEventListener('click',()=>{if(reset.dataset.armed){save={stars:{},chapters:{},ended:false};writeSave();renderPanel()}else{reset.dataset.armed='1';reset.textContent='再按一次確認清除';setTimeout(()=>{if(reset.isConnected){delete reset.dataset.armed;reset.textContent='清除故事進度'}},3000)}});
+ reset.addEventListener('click',()=>{if(reset.dataset.armed){save={stars:{},chapters:{},ended:false,intro:false};writeSave();renderPanel();syncModes();mapApi.refresh()}else{reset.dataset.armed='1';reset.textContent='再按一次確認清除';setTimeout(()=>{if(reset.isConnected){delete reset.dataset.armed;reset.textContent='清除故事進度'}},3000)}});
  tools.append(reset);box.append(tools)}
 
 /* ---------- 模式切換 ---------- */
-function setMode(m){mode=m==='story'?'story':'free';store(MODE_KEY,mode);document.body.classList.toggle('story-mode',mode==='story');
- for(const b of document.querySelectorAll('.modebtn'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+function syncModes(){const locked=!freeUnlocked();
+ for(const b of document.querySelectorAll('.modebtn')){b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+  if(b.dataset.mode==='free'){b.disabled=locked;b.textContent=locked?'🔒 自由撫摸':'自由撫摸';b.title=locked?'十關全部過關後解鎖':''}}}
+function setMode(m){if(m==='free'&&!freeUnlocked())return;mode=m==='story'?'story':'free';store(MODE_KEY,mode);document.body.classList.toggle('story-mode',mode==='story');syncModes();
  if(mode==='story'){toMap()}
- else{startTok++;phase='map';L=null;S=null;gate.block=false;hideOverlay();setNightOverride(null);miniGoal();select(store('pet2-animal')||'orange')}}
+ else{startTok++;phase='map';L=null;S=null;gate.block=false;hideOverlay();mapApi.hide();mapApi.hideCover();setNightOverride(null);miniGoal();select(store('pet2-animal')||'orange')}}
 function initStory(){buildOverlay();
+ initWorldMap(stage,{data:mapData,dark,animals:AN,pick:id=>startLevel(id),start:coverStart,free:()=>setMode('free'),
+  introDone:()=>{const nx=nextLevel();if(!save.stars[nx.id])mapApi.openPop(nx.id)}});
  for(const b of document.querySelectorAll('.modebtn'))b.addEventListener('click',()=>{if(b.dataset.mode!==mode)setMode(b.dataset.mode)});
- // 第一次來的玩家從故事開始；已經玩過自由撫摸的老玩家維持原本的畫面。
- const m=store(MODE_KEY);mode=m==='free'||m==='story'?m:(store('pet2-animal')?'free':'story');
- document.body.classList.toggle('story-mode',mode==='story');
- for(const b of document.querySelectorAll('.modebtn'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
- renderPanel();
- return mode==='story'?nextLevel().animal:(store('pet2-animal')||'orange')}
+ // 自由撫摸要全破才開放；沒解鎖前一律從故事開始。
+ const m=store(MODE_KEY);mode=m==='free'&&freeUnlocked()?'free':'story';
+ document.body.classList.toggle('story-mode',mode==='story');syncModes();
+ renderPanel();if(mode==='story')showCover();
+ return mode==='story'?'orange':(store('pet2-animal')||'orange')}
 
 // 測試掛鉤用：直接開關卡、跳過對話、讀取進度。
 const storyTest={
  start:(id)=>startLevel(id),
+ cover:()=>({visible:mapApi.isCover(),map:mapApi.isVisible(),intro:mapApi.introPlaying()}),
+ coverStart,skipPrologue:()=>mapApi.skipIntro(),toMap,
  skip:()=>{while(D)endDialogue();if(phase==='chapter'){card.querySelector('button.primary')?.click();while(D)endDialogue()}},
  state:()=>({mode,phase,level:L&&L.id,stars:{...save.stars},
   main:L&&S?L.goals.map((g,i)=>goalDone(g,i,'m')):null,bonus:L&&S?L.bonus.map((g,i)=>goalDone(g,i,'b')):null,stats:S&&{...S,latched:undefined}}),
@@ -216,6 +234,9 @@ const storyTest={
  click:(label)=>{const b=[...card.querySelectorAll('button')].find(x=>x.textContent===label);if(!b)throw new Error('找不到按鈕：'+label);b.click()},
 };
 
-const storyAtMap=()=>mode==='story'&&phase==='map';
+const storyAtMap=()=>mode==='story'&&(phase==='map'||phase==='cover');
+// 目前該播哪一首背景音樂。
+function currentTrack(){if(mode==='story'){if(phase==='ending')return'ending';if(!L||mapApi.isVisible()||phase==='cover'||phase==='map')return'title';return L.night?'night':L.ch===2?'reserve':'town'}
+ return dark()?'night':A.g===2?'reserve':'town'}
 
-export { initStory, storyTick, storyTest, storyAtMap };
+export { initStory, storyTick, storyTest, storyAtMap, currentTrack };

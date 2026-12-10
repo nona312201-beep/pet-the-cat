@@ -18,6 +18,7 @@ FIXED_FRAMES = """
 (() => {
     localStorage.clear();
     localStorage.setItem('pet-story-mode', 'free');
+    localStorage.setItem('pet-story-v1', '{"stars": {"1-1": 1, "1-2": 1, "1-3": 1, "1-4": 1, "1-5": 1, "2-1": 1, "2-2": 1, "2-3": 1, "2-4": 1, "3-1": 1}, "chapters": {"1": 1, "2": 1, "3": 1}, "ended": true, "intro": true}');
     let now = 0, nextId = 0;
     const frames = new Map();
     Object.defineProperty(performance, 'now', {value: () => now});

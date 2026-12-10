@@ -6,7 +6,10 @@ import { audio, meter } from './tuning.js';
 import { clamp } from './state.js';
 import { $ } from './view.js';
 
-let AC=null,muted=false;const nodes={};
+let AC=null,muted=false;const nodes={};const readyHooks=[];
+// 音訊環境要等玩家第一次互動才能建立；背景音樂在這之後才開始。
+function onAudioReady(fn){readyHooks.push(fn);if(AC&&nodes.master)fn()}
+function audioNodes(){return AC&&nodes.master?{AC,master:nodes.master,buf:nodes.buf}:null}
 function initSound(){
  $('snd').addEventListener('click',e=>{e.stopPropagation();muted=!muted;$('snd').setAttribute('aria-pressed',String(!muted));audioInit();if(nodes.master)nodes.master.gain.value=muted?0:audio.masterVolume});
 }
@@ -23,7 +26,7 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
  go.connect(gl);gl.connect(gg);gg.connect(master);n.start();lfo.start();go.start();gf.start();
  const rn=AC.createBufferSource();rn.buffer=buf;rn.loop=true;rn.playbackRate.value=audio.rubPlaybackRate;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=audio.rubBandHz;bp.Q.value=audio.rubBandQ;
  const rg=AC.createGain();rg.gain.value=0;rn.connect(bp);bp.connect(rg);rg.connect(master);rn.start();
- Object.assign(nodes,{master,pg,gg,buf,rg})}
+ Object.assign(nodes,{master,pg,gg,buf,rg});for(const fn of readyHooks)try{fn()}catch(e){console.error(e)}}
 function buzz(p){try{if(!muted&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function burst(type,delay=0){if(!AC||muted)return;const src=AC.createBufferSource();src.buffer=nodes.buf;const f=AC.createBiquadFilter(),g=AC.createGain(),t0=AC.currentTime+delay;
  if(type==='hiss'){f.type='highpass';f.frequency.value=audio.hissHz;g.gain.setValueAtTime(audio.envelopeFloor,t0);g.gain.exponentialRampToValueAtTime(audio.hissVolume,t0+audio.hissAttack);g.gain.exponentialRampToValueAtTime(audio.envelopeFloor,t0+audio.hissDecay)}
@@ -45,4 +48,4 @@ function updateAudio(A,st,petting,sp,vis){
   nodes.gg.gain.setTargetAtTime(st.irr>audio.growlThreshold?(st.irr-audio.growlThreshold)/audio.growlRange*audio.growlVolume*vis:0,now,audio.growlSmoothing)}
 }
 
-export { audioInit, initSound, buzz, burst, chime, updateAudio };
+export { audioInit, audioNodes, onAudioReady, initSound, buzz, burst, chime, updateAudio };

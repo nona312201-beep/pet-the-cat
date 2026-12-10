@@ -20,7 +20,7 @@ function zonePoint(zone){
  return pts[0];
 }
 
-function installTestHook(setFrozen,step,story){
+function installTestHook(setFrozen,step,story,music){
  // 從頭往尾巴（模型 x 增加）順毛，每 8 格抬手一次再回到起點。
  const pet=(zone,frames,{reach=60,stride=8}={})=>{
   let done=0,p=zonePoint(zone);
@@ -49,7 +49,8 @@ function installTestHook(setFrozen,step,story){
   freeze:value=>{setFrozen(value);if(!value)clearHeadOverride()},
   zonePoint:z=>{const p=zonePoint(z);return p&&{model:p,screen:toScreen(p.x,p.y),check:zoneAt(toModel(toScreen(p.x,p.y).x,toScreen(p.x,p.y).y))}},
   pet,rest,
-  story
+  story,
+ music
  };
 }
 

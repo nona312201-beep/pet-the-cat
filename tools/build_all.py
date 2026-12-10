@@ -2,7 +2,28 @@ import base64
 import json
 import subprocess
 
-from config import ANIMALS, BUILD_WEBP, LAYERS, ROOT, DATA_DIR
+from config import ANIMALS, AUDIO_DIR, BUILD_WEBP, LAYERS, MUSIC_TRACKS, ROOT, DATA_DIR
+
+AUDIO_TYPES = {".mp3": "audio/mpeg", ".ogg": "audio/ogg"}
+PAGE_LIMIT = 15.5 * 1024 * 1024
+
+
+def music_files():
+    """build/audio/ 裡有錄好的曲子就內嵌，沒有就用遊戲內建的合成音樂。"""
+    loops_path = AUDIO_DIR / "loops.json"
+    loops = json.loads(loops_path.read_text(encoding="utf-8")) if loops_path.is_file() else {}
+    found = {}
+    for name in MUSIC_TRACKS:
+        for ext, mime in AUDIO_TYPES.items():
+            path = AUDIO_DIR / f"{name}{ext}"
+            if path.is_file():
+                entry = {"data": f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")}
+                if name in loops:
+                    entry["loop"] = loops[name]
+                found[name] = entry
+                print(f"內嵌背景音樂 {path.name}（{path.stat().st_size:,} 位元組）")
+                break
+    return found
 
 
 def embedded_webp(path):
@@ -48,5 +69,9 @@ def build(output):
     template = (app / "index.html").read_text(encoding="utf-8")
     template = template.replace("__APP_CSS__", stylesheet).replace("__APP_JS__", output_js)
     html = template.replace("__ASSETS__", json.dumps(assets)).replace("__CFG__", json.dumps(cfg))
+    html = html.replace("__MUSIC__", json.dumps(music_files()))
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_bytes(html.encode("utf-8"))
+    data = html.encode("utf-8")
+    if len(data) > PAGE_LIMIT:
+        print(f"警告：HTML 有 {len(data):,} 位元組，超過 15.5 MiB，Claude 頁面上限是 16 MiB。請把曲子轉成較低位元率。")
+    output.write_bytes(data)

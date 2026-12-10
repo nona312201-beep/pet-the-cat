@@ -10,7 +10,7 @@ function setPtr(e){const rc=stage.getBoundingClientRect();
  if(document.documentElement.classList.contains('rot')){ptr.x=e.clientY-rc.top;ptr.y=rc.right-e.clientX}
  else{ptr.x=e.clientX-rc.left;ptr.y=e.clientY-rc.top}}
 function initInput(){
- stage.addEventListener('pointerdown',e=>{if(gate.block||e.target.closest('.sound,.shape,.sov'))return;setPtr(e);ptr.px=ptr.x;ptr.py=ptr.y;ptr.down=true;ptr.in=true;try{stage.setPointerCapture(e.pointerId)}catch(_){}audioInit();stage.focus({preventScroll:true})});
+ stage.addEventListener('pointerdown',e=>{if(gate.block||e.target.closest('.sound,.shape,.sov,.wmap,.cbtn'))return;setPtr(e);ptr.px=ptr.x;ptr.py=ptr.y;ptr.down=true;ptr.in=true;try{stage.setPointerCapture(e.pointerId)}catch(_){}audioInit();stage.focus({preventScroll:true})});
  stage.addEventListener('pointermove',e=>{if(gate.block||!ptr.down&&e.target.closest('.shape,.sound,.sov')){ptr.in=false;return}setPtr(e);ptr.in=true});
  stage.addEventListener('pointerup',()=>{ptr.down=false;if(matchMedia('(pointer:coarse)').matches)ptr.in=false});
  stage.addEventListener('pointercancel',()=>{ptr.down=false;ptr.in=false});
