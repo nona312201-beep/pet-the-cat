@@ -8,6 +8,7 @@ import { A, CFGS, select } from './assets.js';
 import { SHD, SHT } from './shape.js';
 import { clamp, hyp, ptr, st } from './state.js';
 import { $ } from './view.js';
+import { SCENE_NAMES } from './scenes.js';
 
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 
@@ -45,13 +46,15 @@ function initShapeUI(){
  $('shp').addEventListener('click',e=>{e.stopPropagation();const p=$('shapeP'),open=p.hidden;p.hidden=!open;$('shp').setAttribute('aria-expanded',String(open))});
 }
 
-let night;
+let night,nightOverride=null;
 function applyTheme(){document.documentElement.dataset.theme=night?'dark':'light';const b=$('thm');b.setAttribute('aria-pressed',String(night));b.title=night?'現在是夜晚，按一下切成白天':'現在是白天，按一下切成夜晚'}
 function initTheme(){
  night=(()=>{const v=store('pet-night');return v==null?matchMedia('(prefers-color-scheme: dark)').matches:v==='1'})();
  $('thm').addEventListener('click',e=>{e.stopPropagation();night=!night;store('pet-night',night?'1':'0');applyTheme()});applyTheme();
 }
-function dark(){return night}
+function dark(){return nightOverride??night}
+// 故事關卡可固定白天或夜晚；傳 null 恢復玩家的設定。
+function setNightOverride(v){nightOverride=v}
 
 let curMsg='',msgAt=0,lastUI=0;
 function message(){const z=st.zone,w=A.warn;
@@ -73,7 +76,7 @@ function message(){const z=st.zone,w=A.warn;
  if(st.petting&&GOOD[z])return[GOOD[z],'good',2];
   if(!st.petting&&st.ruffled>interfaceTiming.visibleRuffle)return['背上的毛被逆摸翹起來了，順著毛摸回去吧。','',2];
  if(ptr.in&&!ptr.down)return['按住拖曳來摸'+(z?ZN[z]:'牠'),'',1];
- return[`${A.name}在曬太陽。按住拖曳來摸牠。`,'',0]}
+ return[`${A.name}在${SCENE_NAMES[A.id]||'這裡'}休息。按住拖曳來摸牠。`,'',0]}
 function updateUI(force){const now=performance.now();const [mm,c,p]=message();
  if(mm!==curMsg&&(force||p>=interfaceTiming.messagePriority||now-msgAt>interfaceTiming.messageMilliseconds)){curMsg=mm;msgAt=now;const el=$('msg');el.textContent=mm;el.className='bubble '+c}
  if(!force&&now-lastUI<interfaceTiming.metersMilliseconds)return;lastUI=now;
@@ -81,4 +84,4 @@ function updateUI(force){const now=performance.now();const [mm,c,p]=message();
  if(A.stars>=interfaceTiming.adultDifficulty){$('mi').style.width='0';$('vi').textContent='？'}else{$('mi').style.width=st.irr+'%';$('vi').textContent=Math.round(st.irr)}
  $('sc').textContent=st.run.toFixed(1);$('sb').textContent=st.best.toFixed(1);$('sx').textContent=st.bites}
 
-export { store, initPicker, initShapeUI, loadShape, initTheme, dark, handOpacity, updateUI };
+export { store, initPicker, initShapeUI, loadShape, initTheme, dark, setNightOverride, handOpacity, updateUI };

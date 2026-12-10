@@ -165,7 +165,7 @@ def new_page(browser, report, request):
     contexts = []
     errors = []
 
-    def page_for(*, mobile=False, viewport=None):
+    def page_for(*, mobile=False, viewport=None, story=False):
         options = {
             "viewport": viewport or {"width": 1060, "height": 860},
             "color_scheme": "light",
@@ -175,6 +175,9 @@ def new_page(browser, report, request):
             options.update(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         context = browser.new_context(**options)
         contexts.append(context)
+        if not story:
+            # 既有測試針對自由撫摸；故事模式的測試自己管理存檔。
+            context.add_init_script("localStorage.getItem('pet-story-mode') || localStorage.setItem('pet-story-mode', 'free')")
         page = context.new_page()
         page.set_default_timeout(7_000)
 

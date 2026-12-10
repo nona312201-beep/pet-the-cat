@@ -10,6 +10,7 @@ import { draw } from './render.js';
 import { update } from './sim.js';
 import { installTestHook } from './testhook.js';
 import { initPicker, initShapeUI, initTheme, store, updateUI } from './ui.js';
+import { initStory, storyTick, storyTest } from './story.js';
 import { resize, stage } from './view.js';
 
 initPicker();
@@ -17,24 +18,25 @@ initShapeUI();
 initInput();
 initSound();
 initTheme();
+const firstAnimal=initStory();
 
-let updateFrame=update;
+let updateFrame=dt=>{update(dt);storyTick(dt)};
 if(new URLSearchParams(location.search).get('test')==='1'){
  let frozen=false;
  installTestHook(value=>{
   frozen=Boolean(value);
-  updateFrame=frozen?()=>{}:update;
- },(n=1,dt=1/60)=>{
+  updateFrame=frozen?()=>{}:dt=>{update(dt);storyTick(dt)};
+ },(n=1,dt=1/60,render=true)=>{
   if(!frozen||!ready)throw new Error('逐格推進需要先載入動物並凍結畫面。');
   if(!Number.isSafeInteger(n)||n<1||!Number.isFinite(dt)||dt<=0)
    throw new RangeError('畫格數和每格秒數須為正數，畫格數須為整數。');
-  for(let i=0;i<n;i++){update(dt);draw();updateUI(false)}
- });
+  for(let i=0;i<n;i++){update(dt);storyTick(dt);if(render){draw();updateUI(false)}}
+ },storyTest);
 }
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 let last=performance.now();
 function frame(now){const dt=Math.min(frameTiming.maxSeconds,Math.max(frameTiming.minSeconds,(now-last)/1000));last=now;
  if(ready){try{updateFrame(dt);draw();updateUI(false)}catch(e){console.error(e)}}
  requestAnimationFrame(frame)}
-select(store('pet2-animal')||'orange');
+select(firstAnimal,firstAnimal===(store('pet2-animal')||'orange'));
 requestAnimationFrame(frame);

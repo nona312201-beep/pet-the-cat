@@ -31,6 +31,13 @@ function burst(type,delay=0){if(!AC||muted)return;const src=AC.createBufferSourc
  else{f.type='bandpass';f.frequency.value=audio.chuffHz;f.Q.value=.8;g.gain.setValueAtTime(audio.envelopeFloor,t0);g.gain.exponentialRampToValueAtTime(audio.chuffVolume,t0+audio.chuffAttack);g.gain.exponentialRampToValueAtTime(audio.envelopeFloor,t0+audio.chuffDecay)}
  src.connect(f);f.connect(g);g.connect(nodes.master);src.start(t0);src.stop(t0+audio.burstSeconds)}
 
+// 故事模式的過關與失敗提示音：短短幾個正弦音，不使用錄音檔。
+function chime(kind){if(!AC||muted||!nodes.master)return;const t0=AC.currentTime+.02;
+ const notes=kind==='win'?[523.25,659.25,783.99,1046.5]:kind==='star'?[1318.5]:[392,311.1];
+ notes.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=t0+i*(kind==='win'?.11:.18);o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(audio.envelopeFloor,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(audio.envelopeFloor,t+.5);
+  o.connect(g);g.connect(nodes.master);o.start(t);o.stop(t+.55)})}
+
 function updateAudio(A,st,petting,sp,vis){
  if(AC&&nodes.pg){const now=AC.currentTime;
   nodes.pg.gain.setTargetAtTime(A.sound==='purr'&&st.biteT===0&&st.irr<meter.look?clamp((st.happy-audio.purrMinHappy)/audio.purrRange)*audio.purrVolume:0,now,audio.purrSmoothing);
@@ -38,4 +45,4 @@ function updateAudio(A,st,petting,sp,vis){
   nodes.gg.gain.setTargetAtTime(st.irr>audio.growlThreshold?(st.irr-audio.growlThreshold)/audio.growlRange*audio.growlVolume*vis:0,now,audio.growlSmoothing)}
 }
 
-export { audioInit, initSound, buzz, burst, updateAudio };
+export { audioInit, initSound, buzz, burst, chime, updateAudio };

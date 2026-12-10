@@ -2,6 +2,13 @@
 
 這個儲存庫以 2026-12-02 的 v2.0 九隻寫實版為基準，包含遊戲原始碼、建置工具及離線版所需的 WebP。PNG 原圖保存在專案的雲端硬碟。
 
+## 遊戲模式
+
+- **故事模式**：10 個關卡，劇情、目標與存檔說明見 [docs/STORY.md](docs/STORY.md)。
+- **自由撫摸**：原本的玩法，九隻動物任選。
+
+每隻動物有自己的場景，程式在 `web/app/scenes.js`。
+
 ## 分支
 
 - `main` 保存負責人已驗收的版本。
@@ -48,5 +55,7 @@ python -m pytest tests/ -q
 ```
 
 測試會在暫存目錄建置離線版，可使用 Playwright 的 Chromium，也可使用本機 Chrome 或 Edge。截圖總覽位於 `tests/report/index.html`，測試結果與量測明細位於 `tests/report/summary.json`。
+
+`tests/test_story.py` 會讓自動玩家打完十關；單獨執行約 3 分鐘：`python -m pytest tests/test_story.py -q`。
 
 `tests/report/` 是本機測試產物，由 Git 忽略。`tests/baseline/v2.1.0/` 保存已納入 Git 的參考截圖，供程式重構時逐像素比對。基準用 Windows Chrome、1280 × 800、縮放倍率 1 和停用外部字型請求的環境擷取。

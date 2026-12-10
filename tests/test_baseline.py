@@ -17,6 +17,7 @@ VIEWPORT = {"width": 1280, "height": 800}
 FIXED_FRAMES = """
 (() => {
     localStorage.clear();
+    localStorage.setItem('pet-story-mode', 'free');
     let now = 0, nextId = 0;
     const frames = new Map();
     Object.defineProperty(performance, 'now', {value: () => now});

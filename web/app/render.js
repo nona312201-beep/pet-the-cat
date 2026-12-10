@@ -3,7 +3,8 @@
 
 import { roll, visuals } from './tuning.js';
 
-import { BELLY, C, FLOOR, FUR, HAND, IMG, TAIL } from './assets.js';
+import { A, BELLY, C, FLOOR, FUR, HAND, IMG, TAIL } from './assets.js';
+import { drawScene } from './scenes.js';
 import { drawFur } from './fur.js';
 import { drawHeads } from './heads.js';
 import { SH, W2M, drawWarped, fwdX } from './shape.js';
@@ -12,18 +13,9 @@ import { clamp, parts, ptr, st, trail } from './state.js';
 import { dark, handOpacity } from './ui.js';
 import { H, M, W, belC, bg, catC, cg, cx, dpr, fitView, headC, mg, mixC, oy, s, toModel, toScreen, vw } from './view.js';
 
-function scene(){const dk=dark(),fy=oy+FLOOR*s;
+function scene(){const dk=dark();
+ drawScene(cx,A.id,W,H,dpr,dk,t);
  cx.setTransform(dpr,0,0,dpr,0,0);
- cx.fillStyle=dk?'#262230':'#efdcc2';cx.fillRect(0,0,W,H);
- const g=cx.createLinearGradient(0,fy-H*.3,0,H);g.addColorStop(0,dk?'#33281f':'#c99a66');g.addColorStop(1,dk?'#241c16':'#a87749');
- cx.fillStyle=g;cx.fillRect(0,fy-H*.28,W,H);
- cx.strokeStyle=dk?'rgba(0,0,0,.25)':'rgba(90,50,20,.16)';cx.lineWidth=2;for(let i=1;i<7;i++){const y=fy-H*.28+i*i*H*.009;cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
- cx.fillStyle=dk?'rgba(40,32,26,.9)':'rgba(120,80,45,.35)';cx.fillRect(0,fy-H*.28-6,W,6);
- cx.fillStyle=dk?'rgba(180,200,255,.07)':'rgba(255,248,226,.42)';cx.beginPath();cx.moveTo(W*.04,0);cx.lineTo(W*.34,0);cx.lineTo(W*.62,H);cx.lineTo(W*.16,H);cx.closePath();cx.fill();
- const r0=Math.min(W*.9/1880,H*.8/800)/1.05;
- cx.save();cx.translate(W/2+10*r0,H*.86+18*r0);cx.scale(1,.13);
- cx.fillStyle=dk?'#2f4744':'#5d8b86';cx.beginPath();cx.arc(0,0,1080*r0,0,Math.PI*2);cx.fill();
- cx.strokeStyle=dk?'#3d5a56':'#7aa7a1';cx.lineWidth=4/.13*.25;cx.beginPath();cx.arc(0,0,960*r0,0,Math.PI*2);cx.stroke();cx.restore();
  const bw=(C.bbox[2]-C.bbox[0])/1790,c=toScreen(fwdX((C.bbox[0]+C.bbox[2])/2),FLOOR+18),L=s*bw*(1+SH.len*.4);cx.save();cx.translate(c.x,c.y);cx.scale(1,.13);
  const sh=cx.createRadialGradient(-60*L,0,0,-60*L,0,920*L);sh.addColorStop(0,'rgba(25,14,6,.45)');sh.addColorStop(.75,'rgba(25,14,6,.18)');sh.addColorStop(1,'rgba(25,14,6,0)');
  cx.fillStyle=sh;cx.beginPath();cx.arc(-60*L,0,920*L,0,Math.PI*2);cx.fill();cx.restore()}
