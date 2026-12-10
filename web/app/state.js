@@ -11,5 +11,7 @@ const parts=[],trail=[];const keys={space:false,c:false};
 const gate={block:false};
 // 封面標題：畫在場景與動物之間，讓動物躺在字的前面。on 由 worldmap 開關，a 是目前的透明度。
 const coverArt={on:false,a:0};
+// 片尾動畫播放中：不畫玩家的手、不出撫摸音效，動物由片尾控制。
+const film={on:false};
 
-export { clamp, lerp, hyp, st, ptr, parts, trail, keys, gate, coverArt };
+export { clamp, lerp, hyp, st, ptr, parts, trail, keys, gate, coverArt, film };

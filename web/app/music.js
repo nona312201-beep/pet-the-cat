@@ -91,12 +91,12 @@ function ensure(){const n=audioNodes();if(!n)return false;if(AC===n.AC)return tr
  noise=n.buf;return true}
 function stopCur(fade=1.2){if(!cur)return;const c=cur;cur=null;const now=AC.currentTime;c.gain.gain.cancelScheduledValues(now);c.gain.gain.setValueAtTime(c.gain.gain.value,now);c.gain.gain.linearRampToValueAtTime(0,now+fade);
  if(c.src)try{c.src.stop(now+fade+.05)}catch(e){}setTimeout(()=>c.gain.disconnect(),(fade+.3)*1000)}
-function startTrack(name){if(!ensure())return;stopCur();if(!name)return;
+function startTrack(name,offset=0){if(!ensure())return;stopCur();if(!name)return;
  const g=AC.createGain();g.gain.value=0;g.connect(out);g.gain.linearRampToValueAtTime(1,AC.currentTime+1.2);
  const c={name,gain:g,bar:0,loop:0,next:AC.currentTime+.08,file:false,notes:0};cur=c;
  if(FILES[name]){c.file=true;decode(name).then(buf=>{if(cur!==c||!buf){if(!buf&&cur===c)c.file=false;return}const s=AC.createBufferSource();s.buffer=buf;
   // 有循環點就從頭播（含前奏），之後在循環點之間重複；結局主題曲只播一次。
-  const lp=FILES[name].loop;s.loop=!!lp||name!=='ending';if(lp){s.loopStart=lp[0];s.loopEnd=lp[1]}s.connect(g);s.start();c.src=s})}
+  const lp=FILES[name].loop;s.loop=!!lp||name!=='ending';if(lp){s.loopStart=lp[0];s.loopEnd=lp[1]}s.connect(g);const at=AC.currentTime+.03;c.t0=at-offset;s.start(at,Math.max(0,offset));c.src=s})}
  if(!timer)timer=setInterval(pump,TICK);pump()}
 function decode(name){if(decoded[name])return decoded[name];const b64=FILES[name].data.split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
  return decoded[name]=AC.decodeAudioData(u.buffer).catch(()=>null)}
@@ -104,7 +104,10 @@ function pump(){if(!cur||cur.file||!AC)return;const T=TRACKS[cur.name],spb=60/T.
  while(cur.next<AC.currentTime+LOOKAHEAD){scheduleBar(T,cur.bar,cur.loop,cur.next,spb,cur.gain);cur.notes++;cur.next+=spb*4;cur.bar++;if(cur.bar>=T.chords.length){cur.bar=0;cur.loop++}}}
 
 // 想播哪一首：音訊尚未啟用時先記著，第一次互動後再開始。
-function playMusic(name){if(!FILES[name]&&!TRACKS[name])name='title';want=name;if(!on||!audioNodes())return;if(cur&&cur.name===name)return;startTrack(name)}
+// name 為 null 表示安靜（片尾結束後的結算卡）。
+function playMusic(name){if(name===null){want=null;if(cur&&AC)stopCur(1.5);return}if(!FILES[name]&&!TRACKS[name])name='title';want=name;if(!on||!audioNodes())return;if(cur&&cur.name===name)return;startTrack(name)}
+// 從頭（或指定秒數）重新播放，片尾動畫重看與測試用。
+function restartMusic(name,offset=0){want=name;if(!on||!audioNodes())return;startTrack(name,offset)}
 function musicReady(){if(want&&on&&(!cur||cur.name!==want))startTrack(want)}
 function setMusicOn(v){on=!!v;store(KEY,on?'1':'0');syncBtn();if(!ensure())return;out.gain.setTargetAtTime(on?.55:0,AC.currentTime,.2);if(on)musicReady();else stopCur(.4)}
 // 煩躁越高音樂越小聲，被咬或生氣時壓到三成。
@@ -117,6 +120,10 @@ async function renderOffline(name,seconds=24,rate=32000){const T=TRACKS[name],of
  const g=off.createGain();g.gain.value=.55*.9;g.connect(off.destination);const spb=60/T.bpm;let t=.05,bar=0,loop=0;
  try{while(t<seconds){scheduleBar(T,bar,loop,t,spb,g);t+=spb*4;bar++;if(bar>=T.chords.length){bar=0;loop++}}}finally{AC=saved.AC;noise=saved.noise}
  const buf=await off.startRendering();return[Array.from(buf.getChannelData(0)),Array.from(buf.getChannelData(1))]}
+// 錄音曲目從開頭算起播了幾秒（片尾動畫對歌詞用）；還沒開始或沒有錄音時回傳 null。
+function musicTime(name){if(!cur||cur.name!==name||!cur.src||!AC)return null;return Math.max(0,AC.currentTime-cur.t0)}
+// 錄音還在解碼：片尾先停在第 0 秒等它。
+const musicPending=name=>!!(on&&cur&&cur.name===name&&cur.file&&!cur.src);
 const musicState=()=>({on,want,track:cur&&cur.name,source:cur?(cur.file?'file':'synth'):null,bars:cur?cur.notes:0,files:Object.keys(FILES)});
 
-export { initMusic, playMusic, musicReady, setMusicOn, musicTension, musicState, renderOffline, TRACKS };
+export { initMusic, playMusic, musicReady, setMusicOn, musicTension, musicState, musicTime, musicPending, restartMusic, renderOffline, TRACKS };

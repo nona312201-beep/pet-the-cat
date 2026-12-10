@@ -9,6 +9,8 @@
 
 故事模式開啟時先顯示封面，接著是關卡大地圖（`web/app/worldmap.js`）。背景音樂在 `web/app/music.js`。`build/audio/` 裡的 `title`、`town`、`reserve`、`night`、`ending`（mp3）與 `loops.json` 會內嵌，沒有的曲子改用程式合成。換新曲子時，把原始檔放在 `assets/music_source/`（不進 Git），執行 `python tools/prep_music.py assets/music_source`：它會找循環點、交叉淡化接縫、統一響度並壓縮到 `build/audio/`。也可用環境變數 `PET_AUDIO_DIR` 指向其他資料夾。
 
+最後一關後的片尾動畫在 `web/app/ending.js`，歌詞秒數在檔案開頭的 `LYRICS`。換了結局主題曲時，用 `python tools/lyric_times.py build/audio/ending.mp3 --model <人聲分離模型>` 找出每句的秒數（說明見 `docs/STORY.md`）。
+
 每隻動物有自己的場景，程式在 `web/app/scenes.js`。
 
 手機（觸控、短邊 500px 以下）一律用橫向的全螢幕版面，直拿時把整個畫面轉 90 度，觸控座標在 `input.js` 換算；程式在 `web/app/layout.js`。玩家可在「調整」改回直向。手機版面的測試在 `tests/test_layout.py`，既有的手機測試固定用直向版面。

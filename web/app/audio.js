@@ -3,7 +3,7 @@
 
 import { audio, meter } from './tuning.js';
 
-import { clamp } from './state.js';
+import { clamp, film } from './state.js';
 import { $ } from './view.js';
 
 let AC=null,muted=false;const nodes={};const readyHooks=[];
@@ -43,6 +43,8 @@ function chime(kind){if(!AC||muted||!nodes.master)return;const t0=AC.currentTime
 
 function updateAudio(A,st,petting,sp,vis){
  if(AC&&nodes.pg){const now=AC.currentTime;
+  // 片尾動畫時動物也會瞇眼，但不讓呼嚕聲蓋過主題曲。
+  if(film.on){for(const n of [nodes.pg,nodes.rg,nodes.gg])n.gain.setTargetAtTime(0,now,.2);return}
   nodes.pg.gain.setTargetAtTime(A.sound==='purr'&&st.biteT===0&&st.irr<meter.look?clamp((st.happy-audio.purrMinHappy)/audio.purrRange)*audio.purrVolume:0,now,audio.purrSmoothing);
   nodes.rg.gain.setTargetAtTime(petting&&st.zone!=='paw'?clamp(sp/audio.rubMaxSpeed)*audio.rubVolume+audio.rubFloor:0,now,audio.rubSmoothing);
   nodes.gg.gain.setTargetAtTime(st.irr>audio.growlThreshold?(st.irr-audio.growlThreshold)/audio.growlRange*audio.growlVolume*vis:0,now,audio.growlSmoothing)}

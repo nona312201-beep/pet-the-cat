@@ -45,4 +45,6 @@ function prepare(){
  prepareFur(FUR,bodyM,C,FLOOR,PIV);
 }
 
-export { CFGS, A, IMG, HAND, C, HD, TAIL, PIV, HC, FLOOR, BELLY, BPAWS, bodyM, bellyM, FUR, ready, select };
+// 片尾動畫先把九隻動物的圖都解碼好，切換鏡頭時不必等。
+const preload=id=>loadAnimal(id);
+export { preload, CFGS, A, IMG, HAND, C, HD, TAIL, PIV, HC, FLOOR, BELLY, BPAWS, bodyM, bellyM, FUR, ready, select };

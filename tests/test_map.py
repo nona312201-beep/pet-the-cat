@@ -99,6 +99,10 @@ def test_free_mode_unlocks_after_final_level(new_page, offline_url):
     page.evaluate("window.__test.freeze(false)")
     page.get_by_role("button", name="繼續").click()
     page.get_by_role("button", name="略過對話").click()
+    # 最後一關結束先播片尾動畫，略過後才是結算卡。
+    page.wait_for_function("window.__test.story.state().phase === 'film'")
+    expect(page.locator(".film")).to_be_visible()
+    page.get_by_role("button", name="略過片尾 ▸▸").click()
     ending = page.locator(".sov-card.ending")
     expect(ending).to_contain_text("「自由撫摸」解鎖了")
     expect(page.locator(".modebtn[data-mode='free']")).to_be_enabled()
