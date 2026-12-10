@@ -8,7 +8,11 @@
 
 import { A, preload, ready, select } from './assets.js';
 import { AN } from './animals.js';
-import { clamp, film, gate, st } from './state.js';
+import { clamp, film, gate, keys, parts, ptr, st } from './state.js';
+import { bite, reaction } from './tuning.js';
+import { HS, headCenter } from './heads.js';
+import { C } from './assets.js';
+import { toScreen, W as viewW, H as viewH } from './view.js';
 import { LEVELS, PEOPLE, catFace } from './storydata.js';
 import { setNightOverride } from './ui.js';
 import { cv, stage } from './view.js';
@@ -49,9 +53,44 @@ const SHOTS=[
  [0,'orange',0,22],[38.0,'orange',0,66],
  [43.2,'tabby',0,40],[48.7,'black',1,40],[54.2,'calico',0,40],[59.6,'tux',0,40],[65.1,'orange',0,70],
  [75.9,'puma',1,30],[81.5,'tiger',1,30],[87.0,'serval',1,30],[92.3,'leopard',1,30],
- [97.8,'tiger',0,62],[103.3,'serval',0,62],[108.8,'orange',0,66],
+ [97.8,'tiger',0,55],[108.8,'orange',0,66],
  [124.9,'tabby',1,62],[130.4,'black',1,62],[136.0,'calico',1,62],[141.5,'orange',1,66],[146.9,'puma',1,66],[152.4,'orange',1,72],
 ].map(([t,id,night,happy])=>({t,id,night:!!night,happy}));
+
+// 表情與動作（依歌詞）。a、b 是秒數；沒寫的項目交給模擬自己決定。
+//  S 瞇眼、L 轉頭看你、ang 生氣臉、press 低頭、butt 抬屁股、paw 縮腳（'twitch' 為顫抖）、tail 甩尾倍數、
+//  irr 煩躁（90 以上會變生氣臉、耳朵與尾巴也跟著動）、happy 舒服、flip 翻肚、hearts 每秒冒幾顆愛心、
+//  hand 手：'back' 從脖子順毛到尾巴根、'chin' 搔下巴、'hold' 停在原處、'leave' 慢慢退開；
+//  bite 這段交給模擬的咬人動作（開頭那一刻觸發）。
+const CUES=[
+ [3.0,9.5,{L:1}],
+ [16.4,21.6,{S:.6}],
+ [21.8,27.2,{tail:2.6}],
+ [27.3,38.0,{L:1}],
+ [38.2,43.2,{S:1,L:0,happy:66}],
+ [43.6,48.6,{hand:'back',happy:60}],
+ [48.9,51.0,{hand:'back',irr:92}],[51.0,54.2,{hand:'back',irr:0,S:1}],
+ [54.4,57.2,{L:1,irr:65}],[57.2,59.7,{S:.8,irr:0}],
+ [59.9,62.6,{flip:true,happy:85}],[62.6,65.0,{irr:92}],
+ [65.4,70.6,{hand:'chin',happy:72,hearts:1.2}],
+ [70.8,76.0,{flip:true,happy:88,S:1,hearts:2}],
+ [79.1,81.4,{L:1}],
+ [83.8,86.6,{paw:'twitch'}],
+ [87.3,89.4,{irr:92}],[89.6,92.2,{irr:0,L:1}],
+ [92.6,95.0,{irr:92}],[95.0,97.6,{irr:0,S:1,happy:62}],
+ [98.1,100.3,{hand:'back',happy:55}],
+ [100.3,100.9,{hand:'back',bite:true}],[100.9,103.5,{hand:'hold',bite:true}],
+ [103.6,106.2,{hand:'leave',L:1,ang:0}],[106.2,108.6,{L:1,ang:0,S:.5}],
+ [109.1,116.8,{hand:'chin',happy:70,hearts:.8}],
+ [118.0,124.0,{flip:true,happy:85,S:1}],
+ [125.4,130.5,{hand:'back',happy:62}],
+ [130.8,135.9,{hand:'back',S:1,press:1}],
+ [136.4,139.0,{L:1}],[139.1,141.4,{S:1}],
+ [141.8,146.9,{L:1,tail:2.2}],
+ [147.3,152.3,{hand:'chin',happy:72,hearts:1}],
+ [152.7,168.0,{flip:true,happy:88,S:1,hearts:1.4}],[168.0,180,{flip:true,happy:88,S:1}],
+].map(([a,b,p])=>({a,b,...p}));
+function cueAt(time){const out={};for(const c of CUES)if(time>=c.a&&time<c.b)Object.assign(out,c);return out}
 
 // 副歌之間的人物：保育員、獸醫、阿嬤，各陪一句。
 const PEOPLE_AT=[[98.0,'keeper'],[103.5,'vet'],[109.0,'granny']];
@@ -86,10 +125,10 @@ function build(){el=document.createElement('div');el.className='film';el.hidden=
 function playFilm(done_,from=0){if(!el)build();onDone=done_;done=false;film.on=true;gate.block=true;
  document.documentElement.classList.add('filming');el.hidden=false;el.classList.remove('out');
  faces();credits=creditList();motes=[];for(const s of SHOTS)preload(s.id);
- t=from;waited=0;shotI=-1;want=-1;fade=1;loading=false;lastLine=-1;
+ t=from;waited=0;P={};heartAcc=0;biteDone=false;leaveFrom=null;shotI=-1;want=-1;fade=1;loading=false;lastLine=-1;
  restartMusic('ending',from);apply(shotAt(t+.5));tick(0)}
 
-function stopFilm(){if(!film.on)return;film.on=false;el.hidden=true;document.documentElement.classList.remove('filming');
+function stopFilm(){if(!film.on)return;film.on=false;film.hand=false;keys.space=keys.c=false;ptr.in=false;ptr.down=false;st.flipped=false;el.hidden=true;document.documentElement.classList.remove('filming');
  cv.style.transform='';setNightOverride(null);gate.block=false}
 function finish(){if(done)return;done=true;const cb=onDone;stopFilm();if(cb)cb()}
 
@@ -108,10 +147,38 @@ function tick(dt){if(!film.on)return;
   else{fade=Math.min(1,fade+dt/.45);if(fade>=1)apply(target)}}
  else if(loading){fade=1;if(ready&&A.id===SHOTS[shotI].id)loading=false}
  else fade=Math.max(0,fade-dt/.6);
- const s=SHOTS[shotI];
- if(ready&&s){st.happy+=(s.happy-st.happy)*Math.min(1,dt*1.2);st.irr=0;st.cool=0;st.biteT=0;st.flipped=false}
- camera(s);draw();
+ camera(SHOTS[shotI]);draw();
  if(t>=SONG)finish()}
+
+// 每格在模擬之後、繪製之前呼叫：依 CUES 擺表情、動手、冒愛心。
+let P={},heartAcc=0,biteDone=false,leaveFrom=null;
+const lerpK=(dt,r)=>1-Math.exp(-dt*r);
+function pose(dt){if(!film.on||!ready)return;const s=SHOTS[shotI];if(!s||A.id!==s.id)return;
+ const c=cueAt(t);
+ // 手
+ film.hand=!!c.hand;
+ keys.space=c.hand==='back';keys.c=c.hand==='chin';
+ if(c.hand==='hold'||c.hand==='leave'){ptr.in=true;ptr.down=false;
+  if(c.hand==='leave'){if(!leaveFrom)leaveFrom={x:ptr.x,y:ptr.y};const p=clamp((t-c.a)/(c.b-c.a-.3)),e=p*p*(3-2*p);
+   ptr.x=leaveFrom.x+(viewW+160-leaveFrom.x)*e;ptr.y=leaveFrom.y+(-120-leaveFrom.y)*e;if(p>=1){ptr.in=false;film.hand=false}}}
+ else{leaveFrom=null;if(!c.hand){ptr.in=false;ptr.down=false}}
+ // 咬：這段交給模擬（咬的動作、回頭、手上的齒痕），只拿掉閃光、震動和「咬！」字
+ if(t<c.a||t<100)biteDone=false;
+ if(c.bite){if(!biteDone&&st.biteT===0){st.biteT=bite.start;st.hit=false;biteDone=true}}
+ else{st.biteT=0;st.cool=0;st.lunge=0;
+  st.irr+=((c.irr??0)-st.irr)*lerpK(dt,2.5);st.irr=Math.min(95,st.irr)}
+ st.flash=0;st.shake=0;for(let i=parts.length-1;i>=0;i--)if(parts[i].txt)parts.splice(i,1);
+ st.happy+=((c.happy??s.happy)-st.happy)*lerpK(dt,1.2);
+ st.flipped=!!c.flip;
+ // 表情：有指定的項目平滑靠過去，沒指定的交還給模擬
+ for(const [k,rate] of [['S',3],['L',3],['ang',5],['press',3],['butt',3],['paw',14]]){
+  let v=c[k];if(v==='twitch')v=((Math.sin(t*5.5)+1)/2)**2;
+  if(v===undefined||(k==='ang'&&c.bite)){delete P[k];continue}
+  P[k]=(P[k]??st[k])+(v-(P[k]??st[k]))*lerpK(dt,rate);st[k]=P[k]}
+ if(c.tail){st.amp+=(reaction.tailIdleAmplitude*c.tail-st.amp)*lerpK(dt,2);st.fq+=(reaction.tailIdleFrequency*(1+.35*(c.tail-1))-st.fq)*lerpK(dt,2)}
+ // 愛心
+ if(c.hearts){heartAcc+=c.hearts*dt;while(heartAcc>=1){heartAcc-=1;const hc=headCenter(),p=toScreen(hc.x+60*C.ratio,hc.y-170*C.ratio);
+  parts.push({x:p.x+(Math.random()-.5)*30,y:p.y,vy:-35,life:1.6,heart:1,sx:(Math.random()-.5)*20})}}else heartAcc=0}
 
 // 鏡頭緩慢推近，方向隔一個鏡頭換一次。
 function camera(s){if(!s)return;const i=shotI,next=SHOTS[i+1],len=(next?next.t:SONG)-s.t,p=clamp((t-s.t)/len);
@@ -189,5 +256,5 @@ function motesDraw(W,H){const want=Math.round(26*clamp((t-120)/4));while(motes.l
   const r=m.r*Math.min(W,H)/400;const gr=g.createRadialGradient(x*W,y*H,0,x*W,y*H,r*4);gr.addColorStop(0,`rgba(255,200,120,${.55*k})`);gr.addColorStop(1,'rgba(255,170,80,0)');
   g.fillStyle=gr;g.fillRect(x*W-r*4,y*H-r*4,r*8,r*8)}}
 
-const filmState=()=>({on:film.on,t,shot:SHOTS[shotI]?.id??null,night:SHOTS[shotI]?.night??null,line:lastLine>=0?LYRICS[lastLine].text:null,fade,happy:st.happy});
-export { playFilm, stopFilm, tick as filmTick, filmState, LYRICS, SHOTS, SONG };
+const filmState=()=>({on:film.on,t,shot:SHOTS[shotI]?.id??null,night:SHOTS[shotI]?.night??null,line:lastLine>=0?LYRICS[lastLine].text:null,fade,happy:st.happy,head:HS.cur,F:st.F,paw:st.paw,butt:st.butt,hand:film.hand&&ptr.in,marks:ptr.marks,hearts:parts.filter(p=>p.heart).length});
+export { playFilm, stopFilm, tick as filmTick, pose as filmPose, CUES, filmState, LYRICS, SHOTS, SONG };

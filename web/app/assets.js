@@ -19,8 +19,10 @@ let HD,C;
 let TAIL,PIV,HC,BELLY,BPAWS;
 let FLOOR=850;
 const IMGS={},HAND=new Image();HAND.src=ASSETS.common.hand;let IMG={};let A=AN[0],bodyM,bellyM,FUR=[],ready=false;
-function loadAnimal(id){if(IMGS[id])return Promise.resolve(IMGS[id]);const o={};IMGS[id]=o;
- return Promise.all(Object.entries(ASSETS[id]).map(([k,src])=>new Promise(res=>{const i=new Image();i.onload=()=>{o[k]=i;res()};i.onerror=()=>res();i.src=src})).concat(HAND.complete?[]:[new Promise(r=>{HAND.onload=r;HAND.onerror=r})])).then(()=>o)}
+// 同一隻動物只載入一次；預先載入還沒完成時，之後的呼叫等同一個 Promise，不會拿到一半的圖。
+const LOADING={};
+function loadAnimal(id){if(LOADING[id])return LOADING[id];const o={};IMGS[id]=o;
+ return LOADING[id]=Promise.all(Object.entries(ASSETS[id]).map(([k,src])=>new Promise(res=>{const i=new Image();i.onload=()=>{o[k]=i;res()};i.onerror=()=>res();i.src=src})).concat(HAND.complete?[]:[new Promise(r=>{HAND.onload=r;HAND.onerror=r})])).then(()=>o)}
 const PREP={};
 let selTok=0;
 function select(id,remember=true){const tok=++selTok,a=AN.find(x=>x.id===id)||AN[0];

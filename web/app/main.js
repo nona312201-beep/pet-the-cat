@@ -17,7 +17,7 @@ import { initMusic, musicState, musicTension, playMusic, renderOffline } from '.
 import { audioInit } from './audio.js';
 import { currentTrack } from './story.js';
 import { film, st } from './state.js';
-import { filmTick } from './ending.js';
+import { filmPose, filmTick } from './ending.js';
 import { resize, stage } from './view.js';
 
 initPicker();
@@ -32,18 +32,18 @@ initMusic();
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>audioInit(),{capture:true,passive:true});
 
 let frozenFlag=false;const frozenFilm=()=>frozenFlag;
-let updateFrame=dt=>{update(dt);storyTick(dt)};
+let updateFrame=dt=>{update(dt);storyTick(dt);filmPose(dt)};
 // 片尾動畫的覆蓋層要在動物畫好之後再畫，所以放在 draw() 後面。
 if(new URLSearchParams(location.search).get('test')==='1'){
  let frozen=false;
  installTestHook(value=>{
   frozen=Boolean(value);frozenFlag=frozen;
-  updateFrame=frozen?()=>{}:dt=>{update(dt);storyTick(dt)};
+  updateFrame=frozen?()=>{}:dt=>{update(dt);storyTick(dt);filmPose(dt)};
  },(n=1,dt=1/60,render=true)=>{
   if(!frozen||!ready)throw new Error('逐格推進需要先載入動物並凍結畫面。');
   if(!Number.isSafeInteger(n)||n<1||!Number.isFinite(dt)||dt<=0)
    throw new RangeError('畫格數和每格秒數須為正數，畫格數須為整數。');
-  for(let i=0;i<n;i++){update(dt);storyTick(dt);if(render){draw();updateUI(false)}filmTick(dt)}
+  for(let i=0;i<n;i++){update(dt);storyTick(dt);filmPose(dt);if(render){draw();updateUI(false)}filmTick(dt)}
  },storyTest,{state:musicState,render:renderOffline});
 }
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();

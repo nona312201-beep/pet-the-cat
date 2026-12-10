@@ -27,8 +27,8 @@ function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
  const rn=AC.createBufferSource();rn.buffer=buf;rn.loop=true;rn.playbackRate.value=audio.rubPlaybackRate;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=audio.rubBandHz;bp.Q.value=audio.rubBandQ;
  const rg=AC.createGain();rg.gain.value=0;rn.connect(bp);bp.connect(rg);rg.connect(master);rn.start();
  Object.assign(nodes,{master,pg,gg,buf,rg});for(const fn of readyHooks)try{fn()}catch(e){console.error(e)}}
-function buzz(p){try{if(!muted&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
-function burst(type,delay=0){if(!AC||muted)return;const src=AC.createBufferSource();src.buffer=nodes.buf;const f=AC.createBiquadFilter(),g=AC.createGain(),t0=AC.currentTime+delay;
+function buzz(p){try{if(!muted&&!film.on&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function burst(type,delay=0){if(!AC||muted||film.on)return;const src=AC.createBufferSource();src.buffer=nodes.buf;const f=AC.createBiquadFilter(),g=AC.createGain(),t0=AC.currentTime+delay;
  if(type==='hiss'){f.type='highpass';f.frequency.value=audio.hissHz;g.gain.setValueAtTime(audio.envelopeFloor,t0);g.gain.exponentialRampToValueAtTime(audio.hissVolume,t0+audio.hissAttack);g.gain.exponentialRampToValueAtTime(audio.envelopeFloor,t0+audio.hissDecay)}
  else if(type==='flinch'){f.type='bandpass';f.frequency.value=audio.flinchHz;f.Q.value=1;g.gain.setValueAtTime(audio.envelopeFloor,t0);g.gain.exponentialRampToValueAtTime(audio.flinchVolume,t0+audio.flinchAttack);g.gain.exponentialRampToValueAtTime(audio.envelopeFloor,t0+audio.flinchDecay)}
  else{f.type='bandpass';f.frequency.value=audio.chuffHz;f.Q.value=.8;g.gain.setValueAtTime(audio.envelopeFloor,t0);g.gain.exponentialRampToValueAtTime(audio.chuffVolume,t0+audio.chuffAttack);g.gain.exponentialRampToValueAtTime(audio.envelopeFloor,t0+audio.chuffDecay)}

@@ -120,3 +120,18 @@ def test_hand_size_follows_real_body_size(new_page, offline_url):
     assert widths["tux"] < widths["orange"] * .95, widths
     assert widths["serval"] < widths["orange"] * .7, widths
     assert widths["tiger"] < widths["orange"] * .45, widths
+
+
+def test_expressions_follow_the_lyrics(new_page, offline_url):
+    """片尾裡的動物會依歌詞換表情：被輕輕咬了一口時老虎回頭咬、手上有齒痕，呼嚕呼嚕時阿橘翻肚冒愛心。"""
+    page = open_story(new_page, offline_url)
+    page.evaluate("window.__test.story.watchFilm(99.2)")
+    page.wait_for_function("window.__test.story.film().t > 101.3", timeout=10000)
+    state = film(page)
+    assert state["shot"] == "tiger" and state["head"] == "head_bite_back" and state["marks"] > 0, state
+    page.wait_for_function("window.__test.story.film().t > 104.8", timeout=10000)
+    assert film(page)["head"] == "head_front_tilt"
+    page.evaluate("window.__test.story.watchFilm(71.5)")
+    page.wait_for_function("window.__test.story.film().t > 74", timeout=10000)
+    state = film(page)
+    assert state["shot"] == "orange" and state["F"] > .9 and state["hearts"] > 0, state
