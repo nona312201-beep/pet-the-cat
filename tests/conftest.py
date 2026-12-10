@@ -164,14 +164,23 @@ def browser(report):
 
 
 def patch_reload(page):
-    """CPU 滿載時，Chrome 要一點時間才把剛寫入的 localStorage 交給瀏覽器程序；
-    馬上重新整理會讀不到。重新整理前先等一下，檢查設定保存的測試才穩定。"""
+    """CPU 滿載時，Chrome 有時來不及把剛寫入的 localStorage 交給瀏覽器程序，
+    馬上重新整理就讀不到（舊版 v2.2.0 也一樣，是測試環境的問題，不是遊戲的）。
+    重新整理前先記下頁面當下的 localStorage，重新整理時在遊戲程式執行前放回去。
+    這樣測的仍是「遊戲有寫入」和「遊戲讀得回來」，只排除瀏覽器的延遲。"""
     original = page.reload
 
     def reload(*args, **kwargs):
-        page.wait_for_timeout(1500)
+        reload.count += 1
+        token = f"__pet_reload_{reload.count}"
+        snap = page.evaluate("t => { window.name = t; return JSON.stringify(Object.assign({}, localStorage)) }", token)
+        # 只在這一次重新整理生效：window.name 跟著分頁走，不受 localStorage 延遲影響
+        page.add_init_script("((t, s) => { if (window.name !== t) return; window.name = '';"
+                             " localStorage.clear(); for (const k in s) localStorage.setItem(k, s[k]); })("
+                             + f'"{token}", ' + snap + ")")
         return original(*args, **kwargs)
 
+    reload.count = 0
     page.reload = reload
     return page
 

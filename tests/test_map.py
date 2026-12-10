@@ -22,7 +22,15 @@ def test_cover_prologue_and_map_on_first_visit(new_page, offline_url):
     page = open_page(new_page, offline_url)
     cover = page.locator(".cover")
     expect(cover).to_be_visible()
-    expect(cover.locator(".ctitle")).to_have_text("摸摸看")
+    expect(cover.locator(".ctitle")).to_contain_text("摸摸看")
+    # 大標題畫在畫布上、阿橘的後面：封面時淡入，離開封面後淡出。
+    page.wait_for_function("window.__test.story.cover().title >= 1")
+    title_area = page.evaluate("""(() => { const v = window.__test.view(), c = document.getElementById('cv'), g = c.getContext('2d');
+        const k = c.width / document.getElementById('stage').clientWidth;
+        const x = (v.ox + 1500 * v.s) * k, y = (v.oy + 300 * v.s) * k;
+        const d = g.getImageData(x - 4, y - 4, 8, 8).data; let lum = 0; for (let i = 0; i < d.length; i += 4) lum += d[i] + d[i + 1] + d[i + 2];
+        return lum / (d.length / 4) / 3; })()""")
+    assert title_area > 150, title_area
     expect(cover.locator(".ccats span")).to_have_count(9)
     expect(cover.locator(".cstart")).to_have_text("開始故事")
     # 封面時可以先摸阿橘。
@@ -32,6 +40,7 @@ def test_cover_prologue_and_map_on_first_visit(new_page, offline_url):
     assert page.evaluate("window.__test.story.cover().intro")
     page.locator(".wskip").click()
     expect(page.locator("#wmap")).to_have_class("wmap fadein nodes-on")
+    page.wait_for_function("window.__test.story.cover().title === 0")
     expect(page.locator(".wnode")).to_have_count(len(LEVELS))
     expect(page.locator(".wnode.next")).to_have_count(1)
     expect(page.locator(".wnode.next")).to_have_attribute("data-level", "1-1")

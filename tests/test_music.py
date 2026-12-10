@@ -11,6 +11,8 @@ import pytest
 from playwright.sync_api import expect
 
 ROOT = Path(__file__).resolve().parents[1]
+# build/audio/ 有錄好的曲子時，建置會內嵌它們，封面與地圖播的是檔案而不是合成音樂。
+RECORDED = {p.stem for p in (ROOT / "build" / "audio").glob("*.mp3")} if (ROOT / "build" / "audio").is_dir() else set()
 ALL = {"stars": {lv: 1 for lv in ("1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "3-1")}, "chapters": {"1": 1, "2": 1, "3": 1}, "intro": True}
 
 
@@ -30,9 +32,11 @@ def test_music_follows_the_story(new_page, offline_url):
     page = open_page(new_page, offline_url)
     assert music(page)["track"] is None
     page.locator(".cover .cstart").click()
-    page.wait_for_function("window.__test.music.state().bars > 0")
+    page.wait_for_function("window.__test.music.state().track === 'title'")
+    page.wait_for_timeout(500)
     state = music(page)
-    assert state["track"] == "title" and state["source"] == "synth"
+    assert state["source"] == ("file" if "title" in RECORDED else "synth"), state
+    assert sorted(state["files"]) == sorted(RECORDED)
     for level, track in (("1-1", "town"), ("1-3", "night"), ("2-1", "reserve")):
         page.evaluate("id => window.__test.story.start(id)", level)
         page.wait_for_function("['intro','chapter'].includes(window.__test.story.state().phase)")

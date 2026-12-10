@@ -17,3 +17,4 @@
 *.bak-*
 /build/preview/
 /node_modules/
+/build/audio/_*

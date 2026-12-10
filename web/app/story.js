@@ -5,7 +5,7 @@ import { CHAPTERS, LEVELS, PEOPLE, catFace } from './storydata.js';
 import { AN, ZN } from './animals.js';
 import { A, select } from './assets.js';
 import { sceneThumb, SCENE_NAMES } from './scenes.js';
-import { clamp, gate, hyp, keys, ptr, st } from './state.js';
+import { clamp, coverArt, gate, hyp, keys, ptr, st } from './state.js';
 import { meter } from './tuning.js';
 import { chime } from './audio.js';
 import { setNightOverride, store } from './ui.js';
@@ -225,7 +225,7 @@ function initStory(){buildOverlay();
 // 測試掛鉤用：直接開關卡、跳過對話、讀取進度。
 const storyTest={
  start:(id)=>startLevel(id),
- cover:()=>({visible:mapApi.isCover(),map:mapApi.isVisible(),intro:mapApi.introPlaying()}),
+ cover:()=>({visible:mapApi.isCover(),map:mapApi.isVisible(),intro:mapApi.introPlaying(),title:coverArt.a}),
  coverStart,skipPrologue:()=>mapApi.skipIntro(),toMap,
  skip:()=>{while(D)endDialogue();if(phase==='chapter'){card.querySelector('button.primary')?.click();while(D)endDialogue()}},
  state:()=>({mode,phase,level:L&&L.id,stars:{...save.stars},

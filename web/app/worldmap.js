@@ -5,6 +5,7 @@
 
 import { catFace } from './storydata.js';
 import { sceneThumb, SCENE_NAMES } from './scenes.js';
+import { coverArt } from './state.js';
 
 const MW=1600,MH=900;
 // 每關在地圖上的位置與地點名稱。
@@ -201,8 +202,8 @@ function show({from=null,start=null}={}){visible=true;wrap.hidden=false;wrap.cla
 function hide(){visible=false;wrap.hidden=true;wrap.classList.remove('fadein');closePop();cancelIntro();if(raf){cancelAnimationFrame(raf);raf=0}}
 function zoomInto(id,done){closePop();showNodes(false);moveCam(focusOf(id),650,done)}
 // 封面蓋在活的場景上（巷口的阿橘），可以先摸摸牠。
-function showCover(){coverOn=true;cover.hidden=false;renderCover()}
-function hideCover(){coverOn=false;cover.hidden=true}
+function showCover(){coverOn=true;coverArt.on=true;cover.hidden=false;renderCover()}
+function hideCover(){coverOn=false;coverArt.on=false;coverArt.a=0;cover.hidden=true}
 function renderCover(){const st=data(),started=st.total>0;
  cover.querySelector('.cstart').textContent=started?'繼續故事':'開始故事';
  const free=cover.querySelector('.cfree');free.disabled=!st.freeUnlocked;free.textContent=st.freeUnlocked?'自由撫摸':'🔒 自由撫摸（全破後解鎖）'}
@@ -220,8 +221,9 @@ function initWorldMap(stage,opts){hooks=opts;data=opts.data;
  wrap.innerHTML=`<canvas aria-hidden="true"></canvas><div class="wnodes" role="group" aria-label="關卡地圖"></div>
  <div class="wstat"></div><p class="wcap" aria-live="polite" hidden></p><button type="button" class="wskip" hidden>略過</button>
  <div class="wpop" role="dialog" aria-label="關卡資訊" hidden></div>`;
- cover=document.createElement('div');cover.className='cover';cover.hidden=true;cover.innerHTML=`<p class="ckicker">港邊小鎮的貓</p><h2 class="ctitle">摸摸看</h2><p class="csub">順著毛，慢慢摸。讓牠們信任你。</p>
-  <div class="ccats" aria-hidden="true"></div><div class="cbtn"><button type="button" class="cstart primary">開始故事</button><button type="button" class="cfree">🔒 自由撫摸（全破後解鎖）</button></div><p class="chint">先摸摸阿橘也可以。</p>`;
+ cover=document.createElement('div');cover.className='cover';cover.hidden=true;// 大標題畫在畫布上、阿橘的身後（render.js 的 coverTitle）；這裡只留給螢幕閱讀器的文字與底部的按鈕列。
+ cover.innerHTML=`<h2 class="ctitle sr-only">摸摸看：港邊小鎮的貓</h2>
+  <div class="cbar"><div class="ccats" aria-hidden="true"></div><div class="cbtn"><button type="button" class="cstart primary">開始故事</button><button type="button" class="cfree">🔒 自由撫摸（全破後解鎖）</button></div><p class="chint">順著毛慢慢摸。先摸摸阿橘也可以。</p></div>`;
  stage.append(wrap,cover);cv=wrap.querySelector('canvas');cx=cv.getContext('2d');nodesEl=wrap.querySelector('.wnodes');pop=wrap.querySelector('.wpop');cap=wrap.querySelector('.wcap');
  starsEl=wrap.querySelector('.wstat');skipBtn=wrap.querySelector('.wskip');
  const cats=cover.querySelector('.ccats');for(const a of opts.animals)cats.insertAdjacentHTML('beforeend',`<span title="${esc(a.name)}">${catFace(...a.sw.split(','))}</span>`);

@@ -9,5 +9,7 @@ const ptr={x:-999,y:-999,px:-999,py:-999,in:false,down:false,vx:0,vy:0,ang:0,mar
 const parts=[],trail=[];const keys={space:false,c:false};
 // 故事模式顯示對話或結算時，舞台不接受撫摸輸入。
 const gate={block:false};
+// 封面標題：畫在場景與動物之間，讓動物躺在字的前面。on 由 worldmap 開關，a 是目前的透明度。
+const coverArt={on:false,a:0};
 
-export { clamp, lerp, hyp, st, ptr, parts, trail, keys, gate };
+export { clamp, lerp, hyp, st, ptr, parts, trail, keys, gate, coverArt };

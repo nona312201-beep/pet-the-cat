@@ -94,8 +94,9 @@ function stopCur(fade=1.2){if(!cur)return;const c=cur;cur=null;const now=AC.curr
 function startTrack(name){if(!ensure())return;stopCur();if(!name)return;
  const g=AC.createGain();g.gain.value=0;g.connect(out);g.gain.linearRampToValueAtTime(1,AC.currentTime+1.2);
  const c={name,gain:g,bar:0,loop:0,next:AC.currentTime+.08,file:false,notes:0};cur=c;
- if(FILES[name]){c.file=true;decode(name).then(buf=>{if(cur!==c||!buf){if(!buf&&cur===c)c.file=false;return}const s=AC.createBufferSource();s.buffer=buf;s.loop=true;
-  const lp=FILES[name].loop;if(lp){s.loopStart=lp[0];s.loopEnd=lp[1]}s.connect(g);s.start();c.src=s})}
+ if(FILES[name]){c.file=true;decode(name).then(buf=>{if(cur!==c||!buf){if(!buf&&cur===c)c.file=false;return}const s=AC.createBufferSource();s.buffer=buf;
+  // 有循環點就從頭播（含前奏），之後在循環點之間重複；結局主題曲只播一次。
+  const lp=FILES[name].loop;s.loop=!!lp||name!=='ending';if(lp){s.loopStart=lp[0];s.loopEnd=lp[1]}s.connect(g);s.start();c.src=s})}
  if(!timer)timer=setInterval(pump,TICK);pump()}
 function decode(name){if(decoded[name])return decoded[name];const b64=FILES[name].data.split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
  return decoded[name]=AC.decodeAudioData(u.buffer).catch(()=>null)}
