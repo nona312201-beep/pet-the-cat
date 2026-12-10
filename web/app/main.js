@@ -10,7 +10,8 @@ import { draw } from './render.js';
 import { update } from './sim.js';
 import { installTestHook } from './testhook.js';
 import { initPicker, initShapeUI, initTheme, store, updateUI } from './ui.js';
-import { initStory, storyTick, storyTest } from './story.js';
+import { initStory, storyAtMap, storyTick, storyTest } from './story.js';
+import { initLayout, setDrawer } from './layout.js';
 import { resize, stage } from './view.js';
 
 initPicker();
@@ -19,6 +20,8 @@ initInput();
 initSound();
 initTheme();
 const firstAnimal=initStory();
+// 手機轉成橫向版面時，故事地圖在選單裡，先打開讓玩家選關。
+initLayout(land=>{if(land&&storyAtMap())setDrawer(true)});
 
 let updateFrame=dt=>{update(dt);storyTick(dt)};
 if(new URLSearchParams(location.search).get('test')==='1'){

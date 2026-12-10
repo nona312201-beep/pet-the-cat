@@ -165,7 +165,7 @@ def new_page(browser, report, request):
     contexts = []
     errors = []
 
-    def page_for(*, mobile=False, viewport=None, story=False):
+    def page_for(*, mobile=False, viewport=None, story=False, orient="portrait"):
         options = {
             "viewport": viewport or {"width": 1060, "height": 860},
             "color_scheme": "light",
@@ -178,6 +178,9 @@ def new_page(browser, report, request):
         if not story:
             # 既有測試針對自由撫摸；故事模式的測試自己管理存檔。
             context.add_init_script("localStorage.getItem('pet-story-mode') || localStorage.setItem('pet-story-mode', 'free')")
+        if orient:
+            # 既有的手機測試檢查直向版面；橫向版面由 test_layout.py 測。
+            context.add_init_script(f"localStorage.getItem('pet-orient') || localStorage.setItem('pet-orient', '{orient}')")
         page = context.new_page()
         page.set_default_timeout(7_000)
 

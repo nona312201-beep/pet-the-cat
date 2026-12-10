@@ -9,6 +9,7 @@ import { SHD, SHT } from './shape.js';
 import { clamp, hyp, ptr, st } from './state.js';
 import { $ } from './view.js';
 import { SCENE_NAMES } from './scenes.js';
+import { setDrawer } from './layout.js';
 
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 
@@ -16,7 +17,7 @@ function initPicker(){
  for(const a of AN){const b=document.createElement('button');b.className='chip';b.dataset.id=a.id;b.setAttribute('aria-pressed',String(a===A));
   const [c1,c2]=a.sw.split(',');
   b.innerHTML=`<span class="sw" style="background:linear-gradient(135deg,${c1} 55%,${c2} 55%)"></span><span>${a.name}<small>${'★'.repeat(a.stars)}</small></span>`;
-  b.addEventListener('click',()=>select(a.id));
+  b.addEventListener('click',()=>{select(a.id);setDrawer(false)});
   $(a.g===1?'g1':'g2').append(b)}
 }
 
@@ -82,6 +83,8 @@ function updateUI(force){const now=performance.now();const [mm,c,p]=message();
  if(!force&&now-lastUI<interfaceTiming.metersMilliseconds)return;lastUI=now;
  $('mh').style.width=st.happy+'%';$('vh').textContent=Math.round(st.happy);
  if(A.stars>=interfaceTiming.adultDifficulty){$('mi').style.width='0';$('vi').textContent='？'}else{$('mi').style.width=st.irr+'%';$('vi').textContent=Math.round(st.irr)}
+ // 橫向版面舞台上的迷你量表。
+ $('mmh').style.width=st.happy+'%';$('mmiRow').hidden=A.stars>=interfaceTiming.adultDifficulty;$('mmi').style.width=st.irr+'%';
  $('sc').textContent=st.run.toFixed(1);$('sb').textContent=st.best.toFixed(1);$('sx').textContent=st.bites}
 
 export { store, initPicker, initShapeUI, loadShape, initTheme, dark, setNightOverride, handOpacity, updateUI };

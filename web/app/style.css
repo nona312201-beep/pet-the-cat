@@ -56,7 +56,7 @@ main{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px}
 .stats b{color:var(--ink);font-variant-numeric:tabular-nums}
 .help{margin:0;font-size:14px;color:var(--mute)}
 .help kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px;background:var(--card);color:var(--ink)}
-@media(max-width:700px){.panel{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:4/3}.bubble{font-size:14px}}
+@media(max-width:700px){.panel{grid-template-columns:minmax(0,1fr)}html:not(.land) .stage{aspect-ratio:4/3}.bubble{font-size:14px}}
 
 /* ---------- 模式切換 ---------- */
 .modes{display:flex;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
@@ -144,6 +144,60 @@ body:not(.story-mode) .storyPanel,body.story-mode .freePanel{display:none}
 .cbtns button.primary{background:var(--acc);border-color:var(--acc)}
 .cbtns button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .sov-card.chapter .cbtns button:not(.primary){background:transparent;color:#f6eee3}
-@media(max-width:700px){.sov:has(.sov-card:not([hidden])){position:fixed;inset:0;z-index:50;background:rgba(20,12,6,.62)}.sov-card{width:min(92%,420px)}
-.modes{order:3;width:100%}.modebtn{flex:1}.dlg{grid-template-columns:minmax(0,1fr);bottom:8px;padding:10px 14px}.dlg .pt{display:none}.dlg p{min-height:4.8em;font-size:15px}.lvgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){html:not(.land) .sov:has(.sov-card:not([hidden])){position:fixed;inset:0;z-index:50;background:rgba(20,12,6,.62)}html:not(.land) .sov-card{width:min(92%,420px)}
+html:not(.land) .modes{order:3;width:100%}html:not(.land) .modebtn{flex:1}html:not(.land) .dlg{grid-template-columns:minmax(0,1fr);bottom:8px;padding:10px 14px}html:not(.land) .dlg .pt{display:none}html:not(.land) .dlg p{min-height:4.8em;font-size:15px}.lvgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.dlg,.sov-card,.bigstars .stars,.dlg.ready .next{animation:none}}
+
+/* ---------- 手機橫向遊戲版面 ----------
+   html.land：手機橫拿，或直拿時由 layout.js 轉 90 度（html.rot）。電腦與平板不套用。 */
+.menuBtn,.fsBtn,.drawerClose,.scrim,.mini,.orient{display:none}
+html.phone .orient{display:flex}
+.orient{align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:14px;font-weight:700}
+.orient span{flex:1}
+.orientbtn{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.orientbtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#2a1e17}
+html.land,html.land body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.land #app{position:fixed;top:0;left:0;width:var(--aw);height:var(--ah);overflow:hidden;background:var(--bg)}
+html.rot #app{left:100vw;transform:rotate(90deg);transform-origin:0 0}
+html.land header{position:absolute;top:8px;right:8px;z-index:30;padding:0;margin:0;max-width:none;display:block}
+html.land header .title{display:none}
+html.land .controls{gap:6px}
+html.land .sound{width:40px;height:40px;background:rgba(255,250,243,.9);color:#2a1e17;border-color:rgba(0,0,0,.08);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+html.land .shapeBtn{width:40px;padding:0;font-size:0;gap:0}
+html.land .menuBtn{display:flex;align-items:center;gap:4px;width:auto;padding:0 12px;font:inherit;font-size:14px;font-weight:700}
+html.land .menuBtn svg{width:18px;height:18px}
+html.land .fsBtn:not([hidden]){display:grid}
+html.land main{position:absolute;inset:0;max-width:none;padding:0;margin:0}
+html.land .stage{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;min-height:0;max-height:none;border-radius:0;box-shadow:none}
+html.land .bubble{top:8px;left:8px;max-width:calc(100% - 300px);font-size:14px;padding:5px 12px}
+html.land .mini{display:block;position:absolute;left:8px;top:46px;width:min(300px,42%);padding:6px 10px;border-radius:12px;background:rgba(255,250,243,.78);color:#2a1e17;font-size:12px;pointer-events:none;z-index:2}
+html.land .mrow{display:grid;grid-template-columns:2.6em minmax(0,1fr);align-items:center;gap:6px;margin:2px 0}
+html.land .mrow[hidden]{display:none}
+html.land .mrow i{display:block;height:7px;border-radius:4px;background:rgba(0,0,0,.12);overflow:hidden}
+html.land .mrow b{display:block;height:100%;width:0;background:var(--acc);border-radius:4px}
+html.land #mmi{background:var(--bad)}
+html.land #mgoal{margin:3px 0 0;font-weight:700;line-height:1.35}
+html.land #mgoal:empty{display:none}
+.stage:has(.sov:not([hidden])) .mini{display:none!important}
+html.land #shapeP{position:absolute;top:56px;right:8px;z-index:31;margin:0;max-height:calc(var(--ah) - 66px);overflow:auto;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+html.land .panel{position:absolute;top:0;right:0;bottom:0;z-index:40;width:min(400px,52%);margin:0;padding:14px 14px 24px;display:flex;flex-direction:column;gap:14px;overflow:auto;overscroll-behavior:contain;background:var(--bg);box-shadow:-12px 0 30px -12px rgba(0,0,0,.5);transform:translateX(105%);transition:transform .25s ease}
+html.land.drawer .panel{transform:none}
+html.land .scrim{display:block;position:absolute;inset:0;z-index:39;background:rgba(20,12,6,.4);opacity:0;pointer-events:none;transition:opacity .25s}
+html.land.drawer .scrim{opacity:1;pointer-events:auto}
+html.land .drawerClose{display:grid;place-items:center;position:sticky;top:0;align-self:flex-end;width:40px;height:40px;margin:-6px -4px -44px 0;z-index:2;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}
+html.land .panel .modes{order:-1;align-self:flex-start;margin-right:48px}
+html.land .help{display:none}
+html.land .chips{margin-bottom:8px}
+html.land .lvgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.land .dlg{bottom:8px;padding:10px 14px 10px 10px;gap:10px}
+html.land .dlg .pt{width:52px;height:52px}
+html.land .dlg p{font-size:15px;min-height:3.2em}
+html.land .dskip{top:-36px}
+html.land .sov-card{padding:14px 18px 12px;max-height:94%}
+html.land .sov-card h2{font-size:22px;margin:0 0 4px}
+html.land .sov-card p{font-size:14px;margin:4px 0}
+html.land .bigstars .stars{font-size:30px}
+html.land .rlist{font-size:13px;margin:4px auto 0}
+html.land .cbtns{margin-top:8px}
+html.land .cbtns button{min-height:40px}
+html.land .maphead,html.land .lvhead{padding-right:48px}

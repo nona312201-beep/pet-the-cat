@@ -10,6 +10,7 @@ import { meter } from './tuning.js';
 import { chime } from './audio.js';
 import { setNightOverride, store } from './ui.js';
 import { $, stage } from './view.js';
+import { isLand, setDrawer } from './layout.js';
 
 const SAVE_KEY='pet-story-v1',MODE_KEY='pet-story-mode';
 let save=loadSave();
@@ -108,7 +109,7 @@ function releaseInput(){ptr.down=false;keys.space=keys.c=false}
 /* ---------- 關卡流程 ---------- */
 function startLevel(id,{skipIntro=false}={}){
  const lv=LEVELS.find(l=>l.id===id);if(!lv||!unlocked(lv))return;
- const tok=++startTok;L=lv;S=null;phase='loading';gate.block=true;releaseInput();hideOverlay();
+ const tok=++startTok;L=lv;S=null;phase='loading';gate.block=true;releaseInput();hideOverlay();setDrawer(false);
  setNightOverride(lv.night?true:null);renderPanel();
  select(lv.animal,false).then(()=>{if(tok!==startTok)return;nameCard();
   const ch=CHAPTERS.find(c=>c.id===lv.ch),first=LEVELS.find(l=>l.ch===lv.ch)===lv;
@@ -146,12 +147,12 @@ function afterOutro(){const i=levelIndex(L.id),nx=LEVELS[i+1];renderPanel();
  showCard(`<p class="kicker">下一關　${esc(nx.id)}</p><h2>${esc(nx.title)}</h2><p>${esc(nx.nick)}・${esc(animalOf(nx).name)}・${esc(SCENE_NAMES[nx.animal])}</p>`,
   [['開始',()=>startLevel(nx.id),true],['回到地圖',toMap]],'next')}
 function nameCard(){if(!L)return;const a=animalOf(L);$('aname').innerHTML=`${esc(L.nick)}<small class="species">${esc(a.name)}</small> <span>${'★'.repeat(a.stars)}${'☆'.repeat(5-a.stars)}</span>`}
-function toMap(){startTok++;phase='map';L=null;S=null;gate.block=false;hideOverlay();setNightOverride(null);renderPanel();
+function toMap(){startTok++;phase='map';L=null;S=null;gate.block=false;hideOverlay();setNightOverride(null);renderPanel();if(isLand())setDrawer(true);
  const nx=nextLevel();if(A.id!==nx.animal)select(nx.animal,false)}
 const fmtTime=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
 /* ---------- 左側面板：地圖或關卡目標 ---------- */
-function renderPanel(){const box=$('storyPanel');if(!box)return;box.innerHTML='';
+function renderPanel(){miniGoal();const box=$('storyPanel');if(!box)return;box.innerHTML='';
  if(!L){renderMap(box);return}
  const a=animalOf(L);
  box.append(el('div','lvhead',`<span class="lvno">${esc(L.id)}</span><div><h2>${esc(L.title)}</h2><p>${esc(L.nick)}・${esc(a.name)}・${esc(SCENE_NAMES[L.animal])}${L.night?'・夜晚':''}</p></div>`));
@@ -167,7 +168,11 @@ function goalRow(g,i,kind){const d=GOALS[g.type],done=S?goalDone(g,i,kind):false
  const v=S?d.value(g):0,t=target(g),p=clamp(v/t);
  const txt=d.stage&&S?d.stage(g):`${d.fmt?d.fmt(Math.min(v,t)):Math.min(v,t).toFixed(1)} / ${t}${d.unit?' '+d.unit:''}`;
  return`<li class="${done?'done':''}"><i>${done?'✓':''}</i><span>${esc(g.label)}<small>${esc(done?'完成':txt)}</small><em class="pbar"><b style="width:${(done?1:p)*100}%"></b></em></span></li>`}
-function updateHud(force){if(!L)return;const m=$('gMain'),b=$('gBonus');if(!m)return;
+function miniGoal(){const g=$('mgoal');if(!g)return;if(!L||!S){g.textContent='';return}
+ const i=L.goals.findIndex((x,k)=>!goalDone(x,k,'m'));if(i<0){g.textContent='';return}
+ const x=L.goals[i],d=GOALS[x.type],v=d.value?d.value(x):0,t=target(x);
+ g.textContent=`目標 ${i+1}/${L.goals.length}　${x.label}${d.stage?'':`　${d.fmt?d.fmt(Math.min(v,t)):Math.min(v,t).toFixed(1)}/${t}`}`+(L.maxBites?`　被咬 ${S.bites}/${L.maxBites}`:'')}
+function updateHud(force){miniGoal();if(!L)return;const m=$('gMain'),b=$('gBonus');if(!m)return;
  m.innerHTML=L.goals.map((g,i)=>goalRow(g,i,'m')).join('');b.innerHTML=L.bonus.map((g,i)=>goalRow(g,i,'b')).join('');
  $('lvTime').textContent=fmtTime(S?S.time:0);$('lvBites').textContent=S?S.bites:0}
 function renderMap(box){
@@ -191,7 +196,7 @@ function renderMap(box){
 function setMode(m){mode=m==='story'?'story':'free';store(MODE_KEY,mode);document.body.classList.toggle('story-mode',mode==='story');
  for(const b of document.querySelectorAll('.modebtn'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
  if(mode==='story'){toMap()}
- else{startTok++;phase='map';L=null;S=null;gate.block=false;hideOverlay();setNightOverride(null);select(store('pet2-animal')||'orange')}}
+ else{startTok++;phase='map';L=null;S=null;gate.block=false;hideOverlay();setNightOverride(null);miniGoal();select(store('pet2-animal')||'orange')}}
 function initStory(){buildOverlay();
  for(const b of document.querySelectorAll('.modebtn'))b.addEventListener('click',()=>{if(b.dataset.mode!==mode)setMode(b.dataset.mode)});
  // 第一次來的玩家從故事開始；已經玩過自由撫摸的老玩家維持原本的畫面。
@@ -211,4 +216,6 @@ const storyTest={
  click:(label)=>{const b=[...card.querySelectorAll('button')].find(x=>x.textContent===label);if(!b)throw new Error('找不到按鈕：'+label);b.click()},
 };
 
-export { initStory, storyTick, storyTest };
+const storyAtMap=()=>mode==='story'&&phase==='map';
+
+export { initStory, storyTick, storyTest, storyAtMap };

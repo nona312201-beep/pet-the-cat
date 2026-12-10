@@ -72,6 +72,7 @@
 | 鍵 | 內容 |
 |---|---|
 | `pet-story-mode` | `story` 或 `free`。沒有這個鍵時，已有 `pet2-animal` 的老玩家進自由撫摸，新玩家進故事模式 |
+| `pet-orient` | `auto`（手機自動橫向，預設）或 `portrait`（直向版面） |
 | `pet-story-v1` | `{"stars":{"1-1":3,…},"chapters":{"1":1},"ended":true}`；地圖右下的按鈕可以清除 |
 
 故事模式不寫入 `pet2-animal`，自由撫摸選的動物不會被關卡改掉。
