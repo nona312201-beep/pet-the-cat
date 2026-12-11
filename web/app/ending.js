@@ -63,10 +63,10 @@ const SHOTS=[
 //  hand 手：'back' 從脖子順毛到尾巴根、'chin' 搔下巴、'hold' 停在原處、'leave' 慢慢退開；
 //  bite 這段交給模擬的咬人動作（開頭那一刻觸發）。
 const CUES=[
- [3.0,9.5,{L:1}],
+ // 前段情緒較低：0–41 秒阿橘不轉頭（L 固定 0），只有瞇眼和甩尾。
+ [0,41.0,{L:0}],
  [16.4,21.6,{S:.6}],
  [21.8,27.2,{tail:2.6}],
- [27.3,38.0,{L:1}],
  [38.2,43.2,{S:1,L:0,happy:66}],
  [43.6,48.6,{hand:'back',happy:60}],
  [48.9,51.0,{hand:'back',irr:92}],[51.0,54.2,{hand:'back',irr:0,S:1}],
@@ -125,10 +125,10 @@ function build(){el=document.createElement('div');el.className='film';el.hidden=
 function playFilm(done_,from=0){if(!el)build();onDone=done_;done=false;film.on=true;gate.block=true;
  document.documentElement.classList.add('filming');el.hidden=false;el.classList.remove('out');
  faces();credits=creditList();motes=[];for(const s of SHOTS)preload(s.id);
- t=from;waited=0;P={};heartAcc=0;biteDone=false;leaveFrom=null;shotI=-1;want=-1;fade=1;loading=false;lastLine=-1;
+ t=from;waited=0;P={};film.handA=0;heartAcc=0;biteDone=false;leaveFrom=null;shotI=-1;want=-1;fade=1;loading=false;lastLine=-1;
  restartMusic('ending',from);apply(shotAt(t+.5));tick(0)}
 
-function stopFilm(){if(!film.on)return;film.on=false;film.hand=false;keys.space=keys.c=false;ptr.in=false;ptr.down=false;st.flipped=false;el.hidden=true;document.documentElement.classList.remove('filming');
+function stopFilm(){if(!film.on)return;film.on=false;film.hand=false;film.handA=0;keys.space=keys.c=false;ptr.in=false;ptr.down=false;st.flipped=false;el.hidden=true;document.documentElement.classList.remove('filming');
  cv.style.transform='';setNightOverride(null);gate.block=false}
 function finish(){if(done)return;done=true;const cb=onDone;stopFilm();if(cb)cb()}
 
@@ -156,7 +156,7 @@ const lerpK=(dt,r)=>1-Math.exp(-dt*r);
 function pose(dt){if(!film.on||!ready)return;const s=SHOTS[shotI];if(!s||A.id!==s.id)return;
  const c=cueAt(t);
  // 手
- film.hand=!!c.hand;
+ film.hand=!!c.hand;film.handA+=((c.hand&&!(c.hand==='leave'&&!ptr.in)?1:0)-film.handA)*lerpK(dt,7);
  keys.space=c.hand==='back';keys.c=c.hand==='chin';
  if(c.hand==='hold'||c.hand==='leave'){ptr.in=true;ptr.down=false;
   if(c.hand==='leave'){if(!leaveFrom)leaveFrom={x:ptr.x,y:ptr.y};const p=clamp((t-c.a)/(c.b-c.a-.3)),e=p*p*(3-2*p);
@@ -181,9 +181,13 @@ function pose(dt){if(!film.on||!ready)return;const s=SHOTS[shotI];if(!s||A.id!==
   parts.push({x:p.x+(Math.random()-.5)*30,y:p.y,vy:-35,life:1.6,heart:1,sx:(Math.random()-.5)*20})}}else heartAcc=0}
 
 // 鏡頭緩慢推近，方向隔一個鏡頭換一次。
-function camera(s){if(!s)return;const i=shotI,next=SHOTS[i+1],len=(next?next.t:SONG)-s.t,p=clamp((t-s.t)/len);
+// 同一隻動物、同樣日夜的連續鏡頭算同一段推鏡，不從頭推起（避免畫面跳一下）。
+const same=(a,b)=>a&&b&&a.id===b.id&&a.night===b.night;
+function camera(s){if(!s)return;let i=shotI,j=shotI;while(i>0&&same(SHOTS[i-1],SHOTS[i]))i--;while(same(SHOTS[j],SHOTS[j+1]))j++;
+ const a=SHOTS[i],next=SHOTS[j+1],len=(next?next.t:SONG)-a.t,p=clamp((t-a.t)/len);
  const e=p*p*(3-2*p),sc=1.015+.06*e,dx=(i%2?1:-1)*1.4*(e-.5),dy=-.8*e;
- cv.style.transform=`translate(${dx}%,${dy}%) scale(${sc})`}
+ // 固定小數位：數值接近 0 時不會變成 1e-7 這種寫法（解析失敗那一格畫面會跳）
+ cv.style.transform=`translate(${dx.toFixed(4)}%,${dy.toFixed(4)}%) scale(${sc.toFixed(5)})`}
 
 function draw(){const W=fx.clientWidth,H=fx.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);if(!W||!H)return;
  if(fx.width!==Math.round(W*dpr)||fx.height!==Math.round(H*dpr)){fx.width=Math.round(W*dpr);fx.height=Math.round(H*dpr)}

@@ -135,3 +135,23 @@ def test_expressions_follow_the_lyrics(new_page, offline_url):
     page.wait_for_function("window.__test.story.film().t > 74", timeout=10000)
     state = film(page)
     assert state["shot"] == "orange" and state["F"] > .9 and state["hearts"] > 0, state
+
+
+def test_camera_never_jumps(new_page, offline_url):
+    """鏡頭推近要連續：逐格推進片尾，鏡頭的位移與縮放每格只能小幅變化（同一隻動物的連續鏡頭也一樣），
+    寫法也不能出現 1e-7 這種科學記號。"""
+    page = open_story(new_page, offline_url, music=False)
+    page.evaluate("window.__test.story.watchFilm(36.5)")
+    page.wait_for_function("window.__test.story.film().t > 36.8")
+    page.evaluate("window.__test.freeze(true)")
+    prev = None
+    for _ in range(75):
+        page.evaluate("window.__test.step(1, 1/30)")
+        css = page.evaluate("document.getElementById('cv').style.transform")
+        assert "e" not in css.replace("translate", "").replace("scale", ""), css
+        nums = [float(x) for x in __import__("re").findall(r"-?\d+\.\d+", css)]
+        assert len(nums) == 3, css
+        if prev:
+            assert all(abs(a - b) < .05 for a, b in zip(nums, prev)), (prev, nums)
+        prev = nums
+    page.evaluate("window.__test.freeze(false)")

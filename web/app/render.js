@@ -9,7 +9,7 @@ import { drawFur } from './fur.js';
 import { drawHeads } from './heads.js';
 import { SH, W2M, drawWarped, fwdX } from './shape.js';
 import { t } from './sim.js';
-import { clamp, coverArt, film, parts, ptr, st, trail } from './state.js';
+import { clamp, coverArt, film, keys, parts, ptr, st, trail } from './state.js';
 import { dark, handOpacity } from './ui.js';
 import { H, M, W, belC, bg, catC, cg, cx, dpr, fitView, headC, mg, mixC, oy, s, toModel, toScreen, vw } from './view.js';
 
@@ -39,8 +39,10 @@ function drawBelly(){const g=bg;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,belC
 // 手的大小跟著動物的真實體型：家貓 0.8、賓士 0.69、老虎 0.24（見 animals.js）。
 // 畫面再小也至少畫 80 像素寬，手機上仍看得見。
 function handScale(){return Math.max(.45*vw*A.hand,80/1536)}
-function drawHand(){if(!ptr.in||(film.on?!film.hand:handOpacity===0))return;const x=ptr.x+ptr.rx,y=ptr.y+ptr.ry,pr=ptr.down&&st.zone,hs=handScale(),k=hs*(pr?.97:1),f=clamp(hs/(.45*vw*.8),.3,1.1);
- const opacity=film.on?.72:handOpacity/100;
+// 片尾的手淡入淡出；順毛到尾巴根時淡出、回到脖子再淡入，不會瞬間跳回去。
+const strokeFade=u=>Math.min(1,u/.14,(1-u)/.14);
+function drawHand(){if(film.on?film.handA<.01:(!ptr.in||handOpacity===0))return;const x=ptr.x+ptr.rx,y=ptr.y+ptr.ry,pr=ptr.down&&st.zone,hs=handScale(),k=hs*(pr?.97:1),f=clamp(hs/(.45*vw*.8),.3,1.1);
+ const opacity=film.on?.72*film.handA*(keys.space?strokeFade(st.simU||0):1):handOpacity/100;
  cx.save();cx.setTransform(dpr,0,0,dpr,0,0);cx.translate(x,y);cx.rotate(ptr.ang);
  cx.globalAlpha=opacity;cx.shadowColor='rgba(40,20,5,.35)';cx.shadowBlur=(pr?10:26)*f*dpr;cx.shadowOffsetX=(pr?6:22)*f*dpr;cx.shadowOffsetY=(pr?10:34)*f*dpr;
  cx.drawImage(HAND,-650*k,-700*k,1536*k,1536*k);cx.shadowColor='transparent';
