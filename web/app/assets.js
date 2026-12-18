@@ -4,7 +4,7 @@
 import { frame, interfaceTiming, meter } from './tuning.js';
 
 import { AN } from './animals.js';
-import { HS } from './heads.js';
+import { resetHead } from './heads.js';
 import { SH, SHT, WC } from './shape.js';
 import { update } from './sim.js';
 import { st, trail, parts } from './state.js';
@@ -33,7 +33,7 @@ function select(id){const tok=++selTok,a=AN.find(x=>x.id===id)||AN[0];
   if(!PREP[a.id]){FUR=[];prepare();PREP[a.id]={bodyM,bellyM,FUR}}else({bodyM,bellyM,FUR}=PREP[a.id]);
   for(const f of FUR){f.dx=f.dy=f.sx=f.sy=0}trail.length=0;parts.length=0;
   Object.assign(st,{happy:meter.initialHappy,irr:meter.initialIrritation,petT:0,S:0,L:0,F:0,ang:0,flipped:false,biteT:0,cool:0,lunge:0,run:0,bites:0,butt:0,paw:0,pawHold:0,press:0,rub:{x:0,y:0},hd:{x:0,y:0,r:0},best:+(store('pet2-best-'+a.id)||0)});
-  HS.cur='head_side';HS.prev=null;HS.f=1;
+  resetHead();
   $('aname').innerHTML=`${a.name} <span>${'★'.repeat(a.stars)}${'☆'.repeat(5-a.stars)}</span>`;
   $('atip').textContent=a.tip+(a.stars>=interfaceTiming.adultDifficulty?' 這隻看不到煩躁值，只能靠觀察。':'');
   $('irrRow').classList.toggle('hidden',a.stars>=interfaceTiming.adultDifficulty);

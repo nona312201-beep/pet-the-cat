@@ -40,10 +40,16 @@ export const reaction = {
   chuffHappy: 45, chuffInterval: 3.4, chuffDelay: .24,
   squintHappy: 55, relaxedHappy: 60, relaxedIrritation: 40, relaxedSquint: .5,
   squintSmoothing: 7, lookSmoothing: 4, angerSmoothing: 10, angerRamp: 10,
-  headBlend: 6, headThreshold: .5, headBobSpeed: 1.7, headTwitchSpeed: 31,
+  headThreshold: .5, headBobSpeed: 1.7, headTwitchSpeed: 31,
   tailIdleFrequency: .4, tailFrequencyGain: 2.6, tailCooldownFrequency: 1.2,
   tailIdleAmplitude: .1, tailAmplitudeGain: .5, tailIdleLift: .03,
   tailIrritationLift: .25, tailRumpLift: .35, tailSmoothing: .4,
+};
+
+// 表情動作持續 250 ms。相近側臉的淡接在動作峰值前後共 38 ms。
+export const headTransition = {
+  seconds: .25, zoom: .04, tilt: Math.PI/60,
+  relatedMixSeconds: .038, interruptSeconds: 1/60, minimumEarOverlap: .9,
 };
 
 export const furMotion = {
