@@ -86,3 +86,23 @@ export const audio = {
   rubMaxSpeed: 4500, rubVolume: .16, rubFloor: .02, rubSmoothing: .05,
   growlThreshold: 70, growlRange: 30, growlVolume: .22, growlSmoothing: .12,
 };
+
+// 過關回地圖的移動轉場（worldmap.js）。時間單位：秒，Ms 結尾為毫秒；距離為地圖座標（地圖 1600×900）。
+export const mapTravel = {
+  irisMs: 450,          // 圓形收合／張開各自的時間
+  starsAt: 0.45,        // 地圖張開後，新星星開始彈出的時間
+  pullAt: 0.85,         // 開始拉遠鏡頭的時間
+  pullMs: 600,          // 拉遠到同時框住兩關的時間
+  framePad: 120,        // 框住路線時四周的留白
+  frameMaxZoom: 2,      // 拉遠時最近不超過這個倍率
+  walkSpeed: 360,       // 記號等速移動的速度（每秒地圖單位）
+  walkMin: 0.9,         // 移動最短秒數
+  walkMax: 1.8,         // 移動最長秒數（超過就加快）
+  fogMs: 800,           // 經過入口後雲霧散開的時間
+  footStep: 20,         // 每隔多遠印一個腳印
+  footFadeMs: 800,      // 腳印淡出時間
+  arriveMs: 500,        // 抵達後推近下一關的時間
+  arriveZoom: 1.6,      // 抵達後鏡頭至少推近到這個倍率
+  tokenRadius: 20,      // 玩家記號的圓底半徑（螢幕像素）
+  enterIrisMs: 350,     // 從地圖進關卡時的圓形收合
+};

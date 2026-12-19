@@ -7,7 +7,7 @@
 - **故事模式**：10 個關卡，劇情、目標與存檔說明見 [docs/STORY.md](docs/STORY.md)。
 - **自由撫摸**：原本的玩法，九隻動物任選。十關全部過關後解鎖。
 
-故事模式開啟時先顯示封面，接著是關卡大地圖（`web/app/worldmap.js`）。背景音樂在 `web/app/music.js`。`build/audio/` 裡的 `title`、`town`、`reserve`、`night`、`ending`（mp3）與 `loops.json` 會內嵌，沒有的曲子改用程式合成。換新曲子時，把原始檔放在 `assets/music_source/`（不進 Git），執行 `python tools/prep_music.py assets/music_source`：它會找循環點、交叉淡化接縫、統一響度並壓縮到 `build/audio/`。也可用環境變數 `PET_AUDIO_DIR` 指向其他資料夾。
+故事模式開啟時先顯示封面，接著是關卡大地圖（`web/app/worldmap.js`）。過關後回地圖的移動轉場也在 `worldmap.js`，圓形轉場是獨立模組 `web/app/transition.js`，時間參數在 `tuning.js` 的 `mapTravel`。背景音樂在 `web/app/music.js`。`build/audio/` 裡的 `title`、`town`、`reserve`、`night`、`ending`（mp3）與 `loops.json` 會內嵌，沒有的曲子改用程式合成。換新曲子時，把原始檔放在 `assets/music_source/`（不進 Git），執行 `python tools/prep_music.py assets/music_source`：它會找循環點、交叉淡化接縫、統一響度並壓縮到 `build/audio/`。也可用環境變數 `PET_AUDIO_DIR` 指向其他資料夾。
 
 最後一關後的片尾動畫在 `web/app/ending.js`，歌詞秒數在檔案開頭的 `LYRICS`。換了結局主題曲時，用 `python tools/lyric_times.py build/audio/ending.mp3 --model <人聲分離模型>` 找出每句的秒數（說明見 `docs/STORY.md`）。
 

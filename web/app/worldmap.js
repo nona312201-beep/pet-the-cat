@@ -6,6 +6,7 @@
 import { catFace } from './storydata.js';
 import { sceneThumb, SCENE_NAMES } from './scenes.js';
 import { coverArt } from './state.js';
+import { mapTravel } from './tuning.js';
 
 const MW=1600,MH=900;
 // 每關在地圖上的位置與地點名稱。
@@ -121,6 +122,9 @@ let wrap,cv,cx,nodesEl,pop,cap,cover,starsEl,skipBtn;
 let W=800,H=450,dpr=1,buf=null,bufKey='',visible=false,coverOn=false,raf=0,t0=performance.now();
 let cam={...FIT},anim=null,nodesShown=false,data=null,hooks={};
 let introRun=null;
+// 過關後的移動轉場：trav 是進行中的時間軸；lockOv 讓還沒「走到」的下一關暫時顯示上鎖；fogA 是轉場中強制保留的雲霧濃度。
+let trav=null,lockOv=null,fogA=0,starsPrev=null,foot=[];
+const reduceMotion=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function k0(){return Math.min(W/MW,H/MH)}
 function scale(){return k0()*cam.z}
@@ -135,10 +139,12 @@ function resize(){W=Math.max(200,wrap.clientWidth);H=Math.max(150,wrap.clientHei
 function frame(now){raf=0;if(!visible)return;const t=(now-t0)/1000;
  if(anim){const p=Math.min(1,(now-anim.start)/anim.ms),e=ease(p);cam={x:lerp(anim.from.x,anim.to.x,e),y:lerp(anim.from.y,anim.to.y,e),z:lerp(anim.from.z,anim.to.z,e)};
   if(p>=1){const done=anim.done;anim=null;cam={...cam};done&&done()}placeNodes()}
+ if(trav)travTick(now);
  ensureBuffer();const dk=hooks.dark(),k=scale();
  cx.setTransform(1,0,0,1,0,0);cx.fillStyle=dk?'#0f2a40':'#79c1dc';cx.fillRect(0,0,cv.width,cv.height);
  const s=buf.width/MW;cx.setTransform(k*dpr/s,0,0,k*dpr/s,(W/2-cam.x*k)*dpr,(H/2-cam.y*k)*dpr);cx.drawImage(buf,0,0);
  cx.setTransform(k*dpr,0,0,k*dpr,(W/2-cam.x*k)*dpr,(H/2-cam.y*k)*dpr);overlay(t,dk);
+ drawTraveler(now,dk);
  raf=requestAnimationFrame(frame)}
 function overlay(t,dk){const g=cx;
  // 海面閃光
@@ -153,10 +159,14 @@ function overlay(t,dk){const g=cx;
  // 路線：完成的路段亮起來
  const st=data?data():null;
  for(let i=0;i<ROUTE.length-1;i++){const a=ROUTE[i],b=ROUTE[i+1],done=st&&doneAt(st,a)&&(b==='gate'||doneAt(st,b)||st.unlocked(b));
-  smoothPath(g,routeCurve(i),false);g.lineCap='round';g.setLineDash([2,12]);g.lineWidth=done?7:5;g.strokeStyle=done?(dk?'rgba(255,214,120,.95)':'rgba(232,118,43,.95)'):(dk?'rgba(255,255,255,.25)':'rgba(120,90,60,.35)');
-  if(done)g.lineDashOffset=-t*14;g.stroke();g.setLineDash([]);g.lineDashOffset=0}
+  const inTrav=trav&&i>=trav.i&&i<trav.j;
+  smoothPath(g,routeCurve(i),false);g.lineCap='round';g.setLineDash([2,12]);const lit=done&&!inTrav;g.lineWidth=lit?7:5;g.strokeStyle=lit?(dk?'rgba(255,214,120,.95)':'rgba(232,118,43,.95)'):(dk?'rgba(255,255,255,.25)':'rgba(120,90,60,.35)');
+  if(lit)g.lineDashOffset=-t*14;g.stroke();g.setLineDash([]);g.lineDashOffset=0}
+ // 移動中：走過的部分即時點亮
+ if(trav&&trav.d>0){polyTo(g,trav.pts,trav.cum,trav.d);g.lineCap='round';g.setLineDash([2,12]);g.lineWidth=7;g.strokeStyle=dk?'rgba(255,214,120,.95)':'rgba(232,118,43,.95)';g.lineDashOffset=-t*14;g.stroke();g.setLineDash([]);g.lineDashOffset=0}
  // 未開放的收容中心蓋著雲霧
- if(st&&!st.unlocked('2-1')){for(let i=0;i<22;i++){const x=980+(i%6)*110+Math.sin(t*.25+i)*14,y=90+Math.floor(i/6)*170+Math.cos(t*.2+i)*10;const gr=g.createRadialGradient(x,y,0,x,y,140);gr.addColorStop(0,dk?'rgba(70,80,100,.85)':'rgba(255,255,255,.88)');gr.addColorStop(1,dk?'rgba(70,80,100,0)':'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x-140,y-140,280,280)}}
+ const fog=st&&!st.unlocked('2-1')?1:fogA;
+ if(fog>0){for(let i=0;i<22;i++){const x=980+(i%6)*110+Math.sin(t*.25+i)*14,y=90+Math.floor(i/6)*170+Math.cos(t*.2+i)*10;const gr=g.createRadialGradient(x,y,0,x,y,140);gr.addColorStop(0,dk?`rgba(70,80,100,${.85*fog})`:`rgba(255,255,255,${.88*fog})`);gr.addColorStop(1,dk?'rgba(70,80,100,0)':'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x-140,y-140,280,280)}}
  // 雲影
  for(let i=0;i<4;i++){const x=((t*12+i*420)%(MW+400))-200,y=120+i*190;g.fillStyle=dk?'rgba(0,0,0,.08)':'rgba(30,60,40,.07)';g.beginPath();g.ellipse(x,y,110,40,0,0,7);g.ellipse(x+70,y+10,80,30,0,0,7);g.fill()}
 }
@@ -166,13 +176,16 @@ let landPath=null;function insideLand(x,y){if(!landPath){landPath=new Path2D();c
 
 /* ---------- 關卡點與彈出卡 ---------- */
 function buildNodes(){nodesEl.innerHTML='';const st=data();
- for(const l of st.levels){const s=SPOTS[l.id],ok=st.unlocked(l.id),stars=st.stars[l.id]||0,next=st.next===l.id&&!stars;
+ for(const l of st.levels){const s=SPOTS[l.id],ok=st.unlocked(l.id)&&l.id!==lockOv,stars=st.stars[l.id]||0,next=st.next===l.id&&!stars&&l.id!==lockOv;
+  const was=starsPrev&&starsPrev.id===l.id?starsPrev.n:stars;
   const [c1,c2]=st.animal(l.id).sw.split(',');
   const b=document.createElement('button');b.type='button';b.className='wnode'+(ok?'':' locked')+(next?' next':'')+(stars?' done':'')+(l.ch===3?' final':'');b.dataset.level=l.id;
   b.setAttribute('aria-label',`${l.id} ${l.title}，${s.place}${ok?`，${stars} 顆星`:'，未解鎖'}`);
-  b.innerHTML=`<span class="wav">${catFace(c1,c2)}</span><span class="wtag">${esc(l.id)}</span>${ok?`<span class="wst">${'★'.repeat(stars)}<i>${'★'.repeat(3-stars)}</i></span>`:'<span class="wlock">🔒</span>'}`;
+  b.innerHTML=`<span class="wav">${catFace(c1,c2)}</span><span class="wtag">${esc(l.id)}</span>${ok?`<span class="wst">${starMarks(stars,was)}<i>${'★'.repeat(3-stars)}</i></span>`:'<span class="wlock">🔒</span>'}`;
   b.addEventListener('click',e=>{e.stopPropagation();openPop(l.id)});nodesEl.append(b)}
  placeNodes();starsEl.textContent=`★ ${st.total} / ${st.levels.length*3}`}
+// 新拿到的星星（was 之後的）加上彈出動畫，等圓形轉場打開後依序出現。
+function starMarks(n,was){let h='';for(let i=0;i<n;i++)h+=i<was?'<b>★</b>':`<b class="nw" style="animation-delay:${(.45+(i-was)*.14).toFixed(2)}s">★</b>`;return h}
 function placeNodes(){if(!nodesEl)return;for(const b of nodesEl.children){const s=SPOTS[b.dataset.level],p=toScreen(s.x,s.y);b.style.transform=`translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`}
  if(pop&&!pop.hidden&&pop.dataset.level)positionPop(pop.dataset.level)}
 function showNodes(v){nodesShown=v;wrap.classList.toggle('nodes-on',v)}
@@ -194,12 +207,73 @@ function moveCam(to,ms,done){if(ms<=0){cam={...to};anim=null;placeNodes();done&&
 function kick(){if(!raf&&visible)raf=requestAnimationFrame(frame)}
 function focusOf(id){const s=SPOTS[id]||SPOTS['1-1'];return{x:s.x,y:s.y,z:2.2}}
 
+/* ---------- 過關後的移動轉場 ---------- */
+// 把 smoothPath 的開放曲線取樣成折線，回傳點與累積長度。
+function sampleCurve(pts,out){const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],n=pts.length;
+ const push=(x,y)=>{const l=out.pts[out.pts.length-1];if(l&&Math.hypot(x-l[0],y-l[1])<.5)return;out.cum.push(l?out.cum[out.cum.length-1]+Math.hypot(x-l[0],y-l[1]):0);out.pts.push([x,y])};
+ let cur=pts[0];push(cur[0],cur[1]);
+ const quad=(c,e)=>{for(let k=1;k<=16;k++){const u=k/16,v=1-u;push(v*v*cur[0]+2*v*u*c[0]+u*u*e[0],v*v*cur[1]+2*v*u*c[1]+u*u*e[1])}cur=e};
+ for(let i=1;i<n-1;i++)quad(pts[i],mid(pts[i],pts[i+1]));
+ const e=pts[n-1];for(let k=1;k<=8;k++){const u=k/8;push(cur[0]+(e[0]-cur[0])*u,cur[1]+(e[1]-cur[1])*u)}cur=e}
+function pointAt(pts,cum,d){if(d<=0)return{x:pts[0][0],y:pts[0][1],a:0};let i=1;while(i<cum.length-1&&cum[i]<d)i++;
+ const a=pts[i-1],b=pts[i],seg=cum[i]-cum[i-1]||1,u=Math.min(1,(d-cum[i-1])/seg);return{x:a[0]+(b[0]-a[0])*u,y:a[1]+(b[1]-a[1])*u,a:Math.atan2(b[1]-a[1],b[0]-a[0])}}
+function polyTo(g,pts,cum,d){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++){if(cum[i]>=d){const p=pointAt(pts,cum,d);g.lineTo(p.x,p.y);return}g.lineTo(pts[i][0],pts[i][1])}}
+// 鏡頭框住整段路線（留邊）。
+function frameOf(pts){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y] of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+ const pad=mapTravel.framePad,k=k0(),z=Math.min(W/k/(x1-x0+pad*2),H/k/(y1-y0+pad*2));
+ return{x:(x0+x1)/2,y:(y0+y1)/2,z:Math.max(1,Math.min(mapTravel.frameMaxZoom,z))}}
+function startTravel(from,to){const i=ROUTE.indexOf(from),j=ROUTE.indexOf(to);if(i<0||j<=i)return false;
+ const out={pts:[],cum:[]};for(let k=i;k<j;k++)sampleCurve(routeCurve(k),out);
+ const len=out.cum[out.cum.length-1],gi=ROUTE.slice(i,j+1).indexOf('gate');
+ let gateD=-1;if(gi>0){const G=P('gate');let best=1e9;out.pts.forEach((p,n)=>{const dd=Math.hypot(p[0]-G.x,p[1]-G.y);if(dd<best){best=dd;gateD=out.cum[n]}})}
+ const T=mapTravel,D=Math.max(T.walkMin,Math.min(T.walkMax,len/T.walkSpeed));
+ trav={from,to,i,j,pts:out.pts,cum:out.cum,len,gateD,D,d:0,t0:performance.now(),fired:{},fogT:0,lastFoot:0,side:1};
+ lockOv=to;fogA=gateD>=0?1:0;foot=[];wrap.classList.add('traveling');return true}
+// 時間軸：星星 → 拉遠 → 走路（過入口時雲霧散開）→ 抵達 → 推近並打開下一關。
+function travTick(now){const T=mapTravel,r=trav,e=(now-r.t0)/1000,once=k=>!r.fired[k]&&(r.fired[k]=1);
+ if(e>=T.starsAt&&once('stars'))hooks.chime&&hooks.chime('star');
+ if(e>=T.pullAt&&once('pull'))moveCam(frameOf(r.pts),T.pullMs,null);
+ const w0=T.pullAt+T.pullMs/1000;
+ if(e>=w0){const p=Math.min(1,(e-w0)/r.D),q=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;r.d=r.len*q;
+  if(r.gateD>=0&&r.d>=r.gateD&&!r.fogT)r.fogT=now;
+  if(r.d-r.lastFoot>=T.footStep){r.lastFoot=r.d;r.side=-r.side;const p2=pointAt(r.pts,r.cum,r.d);foot.push({x:p2.x+Math.cos(p2.a+Math.PI/2)*5*r.side,y:p2.y+Math.sin(p2.a+Math.PI/2)*5*r.side,a:p2.a,t:now})}}
+ if(r.fogT)fogA=Math.max(0,1-(now-r.fogT)/T.fogMs);
+ if(e>=w0+r.D&&once('arrive'))arrive();
+ if(e>=w0+r.D+T.arriveMs/1000&&once('end'))endTravel()}
+function arrive(){const r=trav;lockOv=null;buildNodes();showNodes(true);const n=nodesEl.querySelector(`.wnode[data-level="${r.to}"]`);
+ if(n){n.classList.add('unlocked-now');n.insertAdjacentHTML('beforeend','<span class="wbreak" aria-hidden="true">🔒</span>')}
+ hooks.chime&&hooks.chime('star');const s=SPOTS[r.to];moveCam({x:s.x,y:s.y,z:Math.max(cam.z,mapTravel.arriveZoom)},mapTravel.arriveMs,null)}
+function endTravel(){const r=trav;if(!r)return;trav=null;lockOv=null;fogA=0;starsPrev=null;wrap.classList.remove('traveling');
+ if(!nodesEl.querySelector(`.wnode[data-level="${r.to}"].unlocked-now`)){buildNodes();showNodes(true)}
+ openPop(r.to);hooks.travelDone&&hooks.travelDone(r.to)}
+// 點一下或按鍵：直接跳到終點（鏡頭停在下一關、彈出卡打開）。
+function skipTravel(){const r=trav;if(!r)return;anim=null;const s=SPOTS[r.to];cam={x:s.x,y:s.y,z:Math.max(frameOf(r.pts).z,mapTravel.arriveZoom)};
+ foot=[];trav=null;lockOv=null;fogA=0;starsPrev=null;wrap.classList.remove('traveling');buildNodes();showNodes(true);placeNodes();kick();
+ openPop(r.to);hooks.travelDone&&hooks.travelDone(r.to)}
+// 玩家記號（手）與腳印：畫在螢幕座標，大小不隨鏡頭縮放。
+function drawTraveler(now,dk){if(!foot.length&&!trav)return;const g=cx;g.setTransform(dpr,0,0,dpr,0,0);
+ foot=foot.filter(f=>now-f.t<mapTravel.footFadeMs);
+ for(const f of foot){const p=toScreen(f.x,f.y),a=1-(now-f.t)/mapTravel.footFadeMs;g.save();g.translate(p.x,p.y);g.rotate(f.a);g.fillStyle=dk?`rgba(255,230,170,${.85*a})`:`rgba(110,62,24,${.7*a})`;
+  g.beginPath();g.ellipse(0,0,4.6,3.6,0,0,7);g.fill();for(const [tx,ty] of [[5.6,-3.6],[7,-1.2],[7,1.2],[5.6,3.6]]){g.beginPath();g.arc(tx,ty,1.5,0,7);g.fill()}g.restore()}
+ const r=trav;if(!r||r.d<=0&&!r.fired.pull)return;
+ const p0=pointAt(r.pts,r.cum,r.d),p=toScreen(p0.x,p0.y),walking=r.d>0&&r.d<r.len,bob=walking?Math.abs(Math.sin(now/90))*-4:0,R=mapTravel.tokenRadius;
+ g.save();g.translate(p.x,p.y-R-8+bob);g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(0,R+8-bob,R*.75,R*.28,0,0,7);g.fill();
+ // 圖釘形狀：圓底加一個朝下的尖角，指著目前位置。
+ g.fillStyle='#fffaf2';g.strokeStyle=dk?'#ffd678':'#e8762b';g.lineWidth=3.5;g.beginPath();g.arc(0,0,R,Math.PI*.62,Math.PI*2.38);g.lineTo(0,R+7);g.closePath();g.fill();g.stroke();
+ const h=hooks.hand;if(h&&h.complete&&h.naturalWidth){const s=R*1.75/Math.max(h.naturalWidth,h.naturalHeight);g.save();g.beginPath();g.arc(0,0,R-2,0,7);g.clip();g.drawImage(h,-h.naturalWidth*s/2,-h.naturalHeight*s/2,h.naturalWidth*s,h.naturalHeight*s);g.restore()}
+ g.restore()}
+
 /* ---------- 對外 ---------- */
-function show({from=null,start=null}={}){visible=true;wrap.hidden=false;wrap.classList.remove('fadein');void wrap.offsetWidth;wrap.classList.add('fadein');closePop();resize();buildNodes();
- cap.hidden=true;skipBtn.hidden=true;showNodes(false);
- cam=start?{...start}:from?focusOf(from):{...FIT,z:1.08};if(!start)moveCam(FIT,from?1100:500,()=>showNodes(true));
+// travel：{to} 播放從 from 走到 to 的移動轉場；prev：from 這關原本的星數（新星星會彈出）；noFade：外面另有轉場時不淡入。
+function show({from=null,start=null,travel=null,prev=null,noFade=false}={}){visible=true;wrap.hidden=false;wrap.classList.remove('fadein');void wrap.offsetWidth;if(!noFade)wrap.classList.add('fadein');closePop();resize();
+ trav=null;lockOv=null;fogA=0;foot=[];wrap.classList.remove('traveling');starsPrev=from&&prev!=null?{id:from,n:prev}:null;
+ cap.hidden=true;skipBtn.hidden=true;
+ cam=start?{...start}:from?focusOf(from):{...FIT,z:1.08};
+ if(travel&&from&&startTravel(from,travel.to)){buildNodes();showNodes(true);if(reduceMotion())skipTravel();kick();return}
+ buildNodes();showNodes(!!starsPrev);
+ if(!start)moveCam(FIT,from?(starsPrev?1300:1100):500,()=>showNodes(true));
  kick()}
-function hide(){visible=false;wrap.hidden=true;wrap.classList.remove('fadein');closePop();cancelIntro();if(raf){cancelAnimationFrame(raf);raf=0}}
+function hide(){if(trav){trav=null;lockOv=null;fogA=0;foot=[];wrap.classList.remove('traveling')}visible=false;wrap.hidden=true;wrap.classList.remove('fadein');closePop();cancelIntro();if(raf){cancelAnimationFrame(raf);raf=0}}
 function zoomInto(id,done){closePop();showNodes(false);moveCam(focusOf(id),650,done)}
 // 封面蓋在活的場景上（巷口的阿橘），可以先摸摸牠。
 function showCover(){coverOn=true;coverArt.on=true;cover.hidden=false;renderCover()}
@@ -232,9 +306,12 @@ function initWorldMap(stage,opts){hooks=opts;data=opts.data;
  skipBtn.addEventListener('click',e=>{e.stopPropagation();skipIntro()});
  cap.addEventListener('click',e=>{e.stopPropagation();skipIntro()});
  wrap.addEventListener('pointerdown',e=>e.stopPropagation());
- wrap.addEventListener('click',()=>closePop());
+ wrap.addEventListener('click',()=>{if(trav)skipTravel();else closePop()});
+ addEventListener('keydown',e=>{if(trav&&visible&&[' ','Enter','Escape'].includes(e.key)){e.preventDefault();skipTravel()}});
  new ResizeObserver(()=>{if(visible){resize();kick()}}).observe(wrap)}
 
 const mapApi={show,hide,zoomInto,showCover,hideCover,leaveCover,skipIntro,refresh:()=>{renderCover();if(visible)buildNodes()},
- isVisible:()=>visible,isCover:()=>coverOn,introPlaying:()=>!!introRun,openPop,cam:()=>({...cam})};
+ isVisible:()=>visible,isCover:()=>coverOn,introPlaying:()=>!!introRun,openPop,cam:()=>({...cam}),
+ travelPlaying:()=>!!trav,skipTravel,popLevel:()=>pop&&!pop.hidden?pop.dataset.level:null,
+ nodeScreen:id=>{const s=SPOTS[id];return s?toScreen(s.x,s.y):null}};
 export { initWorldMap, mapApi, SPOTS };
