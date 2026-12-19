@@ -19,15 +19,17 @@ let HD,C;
 let TAIL,PIV,HC,BELLY,BPAWS;
 let FLOOR=850;
 const IMGS={},HAND=new Image();HAND.src=ASSETS.common.hand;let IMG={};let A=AN[0],bodyM,bellyM,FUR=[],ready=false;
-function loadAnimal(id){if(IMGS[id])return Promise.resolve(IMGS[id]);const o={};IMGS[id]=o;
- return Promise.all(Object.entries(ASSETS[id]).map(([k,src])=>new Promise(res=>{const i=new Image();i.onload=()=>{o[k]=i;res()};i.onerror=()=>res();i.src=src})).concat(HAND.complete?[]:[new Promise(r=>{HAND.onload=r;HAND.onerror=r})])).then(()=>o)}
+// 同一隻動物只載入一次；預先載入還沒完成時，之後的呼叫等同一個 Promise，不會拿到一半的圖。
+const LOADING={};
+function loadAnimal(id){if(LOADING[id])return LOADING[id];const o={};IMGS[id]=o;
+ return LOADING[id]=Promise.all(Object.entries(ASSETS[id]).map(([k,src])=>new Promise(res=>{const i=new Image();i.onload=()=>{o[k]=i;res()};i.onerror=()=>res();i.src=src})).concat(HAND.complete?[]:[new Promise(r=>{HAND.onload=r;HAND.onerror=r})])).then(()=>o)}
 const PREP={};
 let selTok=0;
-function select(id){const tok=++selTok,a=AN.find(x=>x.id===id)||AN[0];
+function select(id,remember=true){const tok=++selTok,a=AN.find(x=>x.id===id)||AN[0];
  for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',String(b.dataset.id===a.id));
  let ld=$('loading');if(!ld){ld=document.createElement('div');ld.className='loading';ld.id='loading';stage.append(ld)}ld.textContent=a.name+'正在走過來…';
- ready=false;store('pet2-animal',a.id);
- loadAnimal(a.id).then(o=>{if(tok!==selTok)return;A=a;IMG=o;C=CFGS[a.id];HD=C.heads;HD.paws=C.paws;
+ ready=false;if(remember)store('pet2-animal',a.id);
+ return loadAnimal(a.id).then(o=>{if(tok!==selTok)return;A=a;IMG=o;C=CFGS[a.id];HD=C.heads;HD.paws=C.paws;
   TAIL=C.tail;PIV=C.piv;HC=C.hc;FLOOR=C.floor;BELLY=C.belly;BPAWS=C.belly.paws;
   for(const k in WC)delete WC[k];
   if(!PREP[a.id]){FUR=[];prepare();PREP[a.id]={bodyM,bellyM,FUR}}else({bodyM,bellyM,FUR}=PREP[a.id]);
@@ -45,4 +47,6 @@ function prepare(){
  prepareFur(FUR,bodyM,C,FLOOR,PIV);
 }
 
-export { CFGS, A, IMG, HAND, C, HD, TAIL, PIV, HC, FLOOR, BELLY, BPAWS, bodyM, bellyM, FUR, ready, select };
+// 片尾動畫先把九隻動物的圖都解碼好，切換鏡頭時不必等。
+const preload=id=>loadAnimal(id);
+export { preload, CFGS, A, IMG, HAND, C, HD, TAIL, PIV, HC, FLOOR, BELLY, BPAWS, bodyM, bellyM, FUR, ready, select };

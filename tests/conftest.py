@@ -22,6 +22,9 @@ EXTRAS = {
     "mobile-small": "手機最小體型", "mobile-large": "手機最大體型",
 }
 REPORT_KEY = pytest.StashKey()
+# 十關都過關的故事存檔：自由撫摸已解鎖、開場已看過。
+CLEARED = json.dumps({"stars": {lv: 1 for lv in ("1-1", "1-2", "1-3", "1-4", "1-5", "2-1", "2-2", "2-3", "2-4", "3-1")},
+                      "chapters": {"1": 1, "2": 1, "3": 1}, "ended": True, "intro": True})
 
 
 class Report:
@@ -160,12 +163,34 @@ def browser(report):
                     + "\n".join(failures))
 
 
+def patch_reload(page):
+    """CPU 滿載時，Chrome 有時來不及把剛寫入的 localStorage 交給瀏覽器程序，
+    馬上重新整理就讀不到（舊版 v2.2.0 也一樣，是測試環境的問題，不是遊戲的）。
+    重新整理前先記下頁面當下的 localStorage，重新整理時在遊戲程式執行前放回去。
+    這樣測的仍是「遊戲有寫入」和「遊戲讀得回來」，只排除瀏覽器的延遲。"""
+    original = page.reload
+
+    def reload(*args, **kwargs):
+        reload.count += 1
+        token = f"__pet_reload_{reload.count}"
+        snap = page.evaluate("t => { window.name = t; return JSON.stringify(Object.assign({}, localStorage)) }", token)
+        # 只在這一次重新整理生效：window.name 跟著分頁走，不受 localStorage 延遲影響
+        page.add_init_script("((t, s) => { if (window.name !== t) return; window.name = '';"
+                             " localStorage.clear(); for (const k in s) localStorage.setItem(k, s[k]); })("
+                             + f'"{token}", ' + snap + ")")
+        return original(*args, **kwargs)
+
+    reload.count = 0
+    page.reload = reload
+    return page
+
+
 @pytest.fixture
 def new_page(browser, report, request):
     contexts = []
     errors = []
 
-    def page_for(*, mobile=False, viewport=None):
+    def page_for(*, mobile=False, viewport=None, story=False, orient="portrait"):
         options = {
             "viewport": viewport or {"width": 1060, "height": 860},
             "color_scheme": "light",
@@ -175,8 +200,17 @@ def new_page(browser, report, request):
             options.update(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         context = browser.new_context(**options)
         contexts.append(context)
+        if not story:
+            # 既有測試針對自由撫摸；故事模式的測試自己管理存檔。
+            # 自由撫摸要全破才開放，所以先放一份全破的存檔。
+            context.add_init_script("localStorage.getItem('pet-story-mode') || localStorage.setItem('pet-story-mode', 'free');"
+                                    "localStorage.getItem('pet-story-v1') || localStorage.setItem('pet-story-v1', '" + CLEARED + "')")
+        if orient:
+            # 既有的手機測試檢查直向版面；橫向版面由 test_layout.py 測。
+            context.add_init_script(f"localStorage.getItem('pet-orient') || localStorage.setItem('pet-orient', '{orient}')")
         page = context.new_page()
         page.set_default_timeout(7_000)
+        patch_reload(page)
 
         def log_error(kind, message):
             errors.append({"test": request.node.nodeid, "kind": kind, "message": message})

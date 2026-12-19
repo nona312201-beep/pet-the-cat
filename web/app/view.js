@@ -9,7 +9,9 @@ const mk=()=>{const c=document.createElement('canvas');return[c,c.getContext('2d
 const [catC,cg]=mk(),[headC,hg]=mk(),[mixC,mg]=mk(),[belC,bg]=mk();
 const MW=2048,MH=1024;
 let W=800,H=450,dpr=1,s=.4,vw=.4,ox=0,oy=0;
-function resize(){const rc=stage.getBoundingClientRect();W=Math.max(200,rc.width);H=Math.max(150,rc.height);dpr=Math.min(visuals.pixelRatioLimit,window.devicePixelRatio||1);
+function resize(){const rc=stage.getBoundingClientRect(),rot=document.documentElement.classList.contains('rot');
+ // 轉 90 度時外框的寬高對調，改用版面本身的尺寸。
+ W=Math.max(200,rot?stage.clientWidth:rc.width);H=Math.max(150,rot?stage.clientHeight:rc.height);dpr=Math.min(visuals.pixelRatioLimit,window.devicePixelRatio||1);
  for(const c of [cv,catC,headC,mixC,belC]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}}
 function fitView(C,FLOOR,SH,fwdX){
  {const SZ=SH.size,ext=(C.bbox[2]-C.bbox[0]+90)+SH.len*visuals.shapeLengthScale,ht=(FLOOR-C.bbox[1]+50)*(1+Math.max(0,SH.fat)*.35);

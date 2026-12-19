@@ -3,7 +3,7 @@
 
 import { headTransition as tuning, reaction } from './tuning.js';
 import { C, FLOOR, HC, HD, IMG, PIV } from './assets.js';
-import { st, clamp } from './state.js';
+import { st, clamp, film } from './state.js';
 import { M, headC, hg } from './view.js';
 
 const side='head_side',squint='head_side_squint';
@@ -15,6 +15,10 @@ let painted=full(side),from=painted,dominant=side;
 let poseStart=neutral,paintedPose=neutral,soft=false;
 const currentHead=()=>st.ang>reaction.headThreshold?(st.faceR?'head_bite_back':'head_side_angry'):st.S>reaction.headThreshold?squint:st.L>reaction.headThreshold?'head_front_tilt':side;
 let chooseHead=currentHead;
+// 片尾動畫（音樂錄影帶）裡換表情要柔和：時間拉長、點頭的縮放與傾斜減到三成，
+// 同向側臉（張眼與瞇眼）一律交叉淡化。遊戲中維持原本俐落的反應。
+const FILM={seconds:.6,pulse:.3,mixSeconds:.45};
+const secs=()=>film.on?FILM.seconds:tuning.seconds;
 
 function headCenter(){return{x:HC.x+st.hd.x,y:HC.y+st.hd.y}}
 
@@ -26,7 +30,7 @@ function resetHead(){
 
 function advanceHead(dt){
  if(HS.f>=1)return;
- HS.f+=dt/tuning.seconds;
+ HS.f+=dt/secs();
  if(HS.f>=1-Number.EPSILON*8)HS.f=1;
 }
 
@@ -35,7 +39,7 @@ function beginHead(name){
  dominant=from.reduce((a,b)=>a.weight>=b.weight?a:b).name;
  poseStart=paintedPose;
  const sameProfile=(dominant===side&&name===squint)||(dominant===squint&&name===side);
- soft=sameProfile&&earsOverlap(IMG[dominant],IMG[name]);
+ soft=sameProfile&&(film.on||earsOverlap(IMG[dominant],IMG[name]));
  HS.cur=name;HS.f=0;
 }
 
@@ -119,7 +123,7 @@ function placeUsingBounds(visible,bounds){
 
 function transitionLayers(){
  if(HS.f===0)return from;
- const seconds=HS.f*tuning.seconds;
+ const seconds=HS.f*secs();
  if(seconds<tuning.interruptSeconds&&from.length>1){
   return blend(from,dominant,smooth(seconds/tuning.interruptSeconds));
  }
@@ -127,6 +131,11 @@ function transitionLayers(){
  // 避免正面與側面、直耳與壓耳同時出現。
  const oldPlacement=from.find(layer=>layer.name===dominant).placement;
  const native=nativePlacement(dominant);
+ if(!soft&&film.on){
+  // 片尾：不同角度（側臉、正臉、生氣）也用交叉淡化，取代中點直接換圖。
+  const w=smooth(clamp((seconds-(secs()-FILM.mixSeconds)/2)/FILM.mixSeconds));
+  return blend(full(dominant,oldPlacement),HS.cur,w,null);
+ }
  if(!soft){
   if(HS.f>=.5)return full(HS.cur);
   return full(dominant,oldPlacement?interpolate(oldPlacement,native,smooth(HS.f*2)):null);
@@ -136,9 +145,9 @@ function transitionLayers(){
  const source=silhouetteBounds(IMG[dominant]),target=silhouetteBounds(IMG[HS.cur]);
  const shared=interpolate(visibleBounds(oldPlacement||native,source),
   visibleBounds(nativePlacement(HS.cur),target),smooth(HS.f));
- const start=(tuning.seconds-tuning.relatedMixSeconds)/2;
+ const mix=film.on?FILM.mixSeconds:tuning.relatedMixSeconds,start=(secs()-mix)/2;
  return blend(full(dominant,placeUsingBounds(shared,source)),HS.cur,
-  smooth(clamp((seconds-start)/tuning.relatedMixSeconds)),placeUsingBounds(shared,target));
+  smooth(clamp((seconds-start)/mix)),placeUsingBounds(shared,target));
 }
 
 function drawLayers(layers){
@@ -163,8 +172,8 @@ function drawHeads(){
   painted=full(HS.cur);paintedPose=neutral;
  }else{
   const eased=smooth(HS.f),pulse=Math.sin(Math.PI*eased);
-  const tilt=HS.cur==='head_bite_back'?tuning.tilt:-tuning.tilt;
-  const zoom=bend(poseStart.zoom,tuning.zoom,eased,pulse);
+  const amp=film.on?FILM.pulse:1,tilt=(HS.cur==='head_bite_back'?tuning.tilt:-tuning.tilt)*amp;
+  const zoom=bend(poseStart.zoom,tuning.zoom*amp,eased,pulse);
   const angle=bend(poseStart.tilt,tilt,eased,pulse);
   hg.translate(PIV.x,PIV.y);hg.rotate(angle);hg.scale(1+zoom,1+zoom);hg.translate(-PIV.x,-PIV.y);
   paintedPose={zoom,tilt:angle};
