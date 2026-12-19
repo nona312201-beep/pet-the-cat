@@ -123,8 +123,9 @@ def test_level_flow_saves_stars_and_unlocks_next(new_page, offline_url):
 
     page.get_by_role("button", name="繼續").click()
     page.get_by_role("button", name="略過對話").click()
-    expect(page.locator(".sov-card.next")).to_contain_text("廟口的守門員")
-    page.locator(".sov-card").get_by_role("button", name="回到地圖").click()
+    # 過關後自動回地圖，走到下一關並打開它的卡片（移動轉場的細節見 test_map_travel.py）。
+    expect(page.locator(".wpop")).to_contain_text("廟口的守門員", timeout=8000)
+    assert page.evaluate("window.__test.story.state().phase") == "map"
     expect(page.locator(".lvcard[data-level='1-2']")).to_be_enabled()
     expect(page.locator(".wnode[data-level='1-2']")).not_to_have_class("wnode locked")
     page.reload()

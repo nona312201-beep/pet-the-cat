@@ -283,3 +283,14 @@ html.filming #cv{transform-origin:50% 62%;will-change:transform}
 html.filming .stage .loading,html.filming .stage .bubble,html.filming .stage .mini{display:none}
 html.filming.land header,html.filming.land #shapeP{opacity:0;pointer-events:none}
 .maptools .filmbtn{font-weight:700}
+/* 過關回地圖的移動轉場 */
+.wnode .wst b{font-weight:inherit}
+.wnode .wst b.nw{display:inline-block;animation:starPop .45s cubic-bezier(.3,1.7,.5,1) backwards}
+@keyframes starPop{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:scale(1);opacity:1}}
+.wmap.traveling.nodes-on .wnode{pointer-events:none}
+.wmap.traveling{cursor:pointer}
+.wnode.unlocked-now .wav{animation:nodeHop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes nodeHop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.wnode .wbreak{position:absolute;left:-6px;top:50px;width:60px;text-align:center;font-size:13px;line-height:1;pointer-events:none;animation:lockBreak .55s ease-out forwards}
+@keyframes lockBreak{0%{transform:scale(1);opacity:1}100%{transform:scale(2) translateY(-6px) rotate(18deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.wnode .wst b.nw,.wnode.unlocked-now .wav,.wnode .wbreak{animation:none}.wnode .wbreak{display:none}}
